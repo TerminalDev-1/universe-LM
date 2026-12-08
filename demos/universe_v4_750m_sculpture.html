@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Universe-LM Architecture ceramic_cylinder</title>
+<style>body{margin:0;overflow:hidden;background:#f2eee7;}</style></head>
+<body><script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0xf2eee7);
+scene.fog=new THREE.Fog(0xf2eee7,10,24);
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,0.1,100);
+camera.position.set(0,1.4,6.2);
+camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.05;
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x55524d,0.95));
+const key=new THREE.DirectionalLight(0xffffff,2.1);
+key.position.set(5,8,6);
+key.castShadow=true;
+scene.add(key);
+const rim=new THREE.DirectionalLight(0xc99c62,0.85);
+rim.position.set(-6,2,-5);
+scene.add(rim);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,30),new THREE.ShadowMaterial({opacity:0.14}));
+floor.rotation.x=-Math.PI/2;
+floor.position.y=-2.2;
+floor.receiveShadow=true;
+scene.add(floor);
+const coreMat=new THREE.MeshStandardMaterial({color:0x354739,metalness:0.22,roughness:0.28});
+const core=new THREE.Mesh(new THREE.SphereGeometry(0.95, 64, 64),coreMat);
+core.castShadow=true;
+scene.add(core);
+const ringMat=new THREE.MeshStandardMaterial({color:0x2fa3b0,metalness:0.78,roughness:0.22});
+const r1=new THREE.Mesh(new THREE.TorusGeometry(1.55,0.038,32,160),ringMat);
+const r2=new THREE.Mesh(new THREE.TorusGeometry(1.92,0.032,32,160),ringMat);
+const r3=new THREE.Mesh(new THREE.TorusGeometry(2.28,0.026,32,160),ringMat);
+r1.castShadow=true;r2.castShadow=true;r3.castShadow=true;
+r1.rotation.x=Math.PI/3;r2.rotation.y=Math.PI/4;r3.rotation.z=Math.PI/5;
+scene.add(r1,r2,r3);
+function animate(){
+  requestAnimationFrame(animate);
+  core.rotation.y+=0.0065;
+  r1.rotation.y+=0.0072;
+  r2.rotation.x-=0.0072;
+  r3.rotation.z+=0.0058;
+  renderer.render(scene,camera);
+}
+animate();
+</script></body></html>
