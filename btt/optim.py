@@ -94,6 +94,7 @@ class BTTAdam(Optimizer):
         momentum_bits: int = 4,
         block_size: int = 128,
         min_quant_numel: int = 1024,
+        max_grad_norm: float = 1.0,
     ):
         assert momentum_bits in (4, 8), "momentum_bits must be 4 or 8"
         defaults = dict(
@@ -105,6 +106,7 @@ class BTTAdam(Optimizer):
             momentum_bits=momentum_bits,
             block_size=block_size,
             min_quant_numel=min_quant_numel,
+            max_grad_norm=max_grad_norm,
         )
         super().__init__(params, defaults)
 
@@ -114,7 +116,7 @@ class BTTAdam(Optimizer):
             for p in group["params"]:
                 owner = getattr(p, "_int8_owner", None)
                 if owner is not None:
-                    owner._pending_grad = None
+                    owner.clear_grad()
 
     def state_memory_bytes(self) -> int:
         total = 0
@@ -215,12 +217,17 @@ class BTTAdam(Optimizer):
             for p in group["params"]:
                 owner: Int8Linear = getattr(p, "_int8_owner", None)
                 if owner is not None:
-                    grad = owner._pending_grad
-                    if grad is None:
+                    g_f = owner.pop_grad_fp32()
+                    if g_f is None:
                         continue
-                    g_f = grad.float()
-                    owner._pending_grad = None
                     p.grad = None
+                    max_gn = group.get("max_grad_norm", 0.0)
+                    if max_gn and max_gn > 0.0:
+                        gn = g_f.norm()
+                        if not torch.isfinite(gn):
+                            continue
+                        if gn > max_gn:
+                            g_f.mul_(max_gn / (gn + 1e-6))
                     update = self._compute_update(self.state[p], owner.w_q.shape, owner.w_q.numel(), g_f, group)
                     w_f = owner.dequantize_fp32()
                     if wd != 0.0:

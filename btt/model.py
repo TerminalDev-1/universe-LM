@@ -58,9 +58,9 @@ class BTTConfig:
     tie_embeddings: bool = True
 
 
-def _make_linear(in_f: int, out_f: int, bias: bool = False, use_int8: bool = False) -> nn.Module:
+def _make_linear(in_f: int, out_f: int, bias: bool = False, use_int8: bool = False, grad_bits: int = 4) -> nn.Module:
     if use_int8:
-        return Int8Linear(in_f, out_f, bias=bias)
+        return Int8Linear(in_f, out_f, bias=bias, grad_bits=grad_bits)
     return nn.Linear(in_f, out_f, bias=bias)
 
 
