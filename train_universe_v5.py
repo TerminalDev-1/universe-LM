@@ -433,6 +433,240 @@ animate();
     return docs
 
 
+def build_webgl_blackhole_scenes(n_variants: int = 300, seed: int = 2028):
+    """3 real, self-contained WebGL & Three.js Black Hole simulations (GLSL raymarched lensing, volumetric accretion, binary inspiral)."""
+    themes = [
+        ("warm golden-amber accretion", "vec3(1.0, 0.62, 0.22)", "vec3(1.0, 0.92, 0.78)", "0xffaa44", "0xffeedd"),
+        ("relativistic blue-white quasar", "vec3(0.38, 0.72, 1.0)", "vec3(0.92, 0.97, 1.0)", "0x66b8ff", "0xeef7ff"),
+        ("crimson-gold Gargantua", "vec3(1.0, 0.42, 0.14)", "vec3(1.0, 0.85, 0.55)", "0xff7733", "0xffe0aa"),
+        ("violet-cyan Kerr singularity", "vec3(0.55, 0.38, 1.0)", "vec3(0.65, 0.95, 1.0)", "0x8866ff", "0x99f0ff"),
+    ]
+    docs = []
+    for i in range(n_variants):
+        arch = i % 3
+        tname, c_warm, c_hot, hex_pri, hex_hot = themes[i % len(themes)]
+
+        if arch == 0:
+            # Black Hole 1: Relativistic Raymarched GLSL Black Hole (Full-Screen WebGL Shader)
+            prompt = (
+                f"USER: <effort:high> Build a self-contained interactive WebGL GLSL raymarched black hole with "
+                f"gravitational lensing, an Einstein photon ring, a swirling accretion disk with {tname}, "
+                f"and mouse drag orbit.\nASSISTANT:\n"
+            )
+            html = f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>WebGL Relativistic Black Hole</title>
+<style>body{{margin:0;overflow:hidden;background:#000;cursor:grab;}}canvas{{display:block;width:100vw;height:100vh;}}</style></head>
+<body><canvas id="c"></canvas>
+<script>
+const canvas=document.getElementById('c');
+const gl=canvas.getContext('webgl');
+const vs=`attribute vec2 p;void main(){{gl_Position=vec4(p,0.0,1.0);}}`;
+const fs=`precision highp float;
+uniform vec2 u_res;
+uniform float u_time;
+uniform vec2 u_rot;
+float hash(vec3 p){{p=fract(p*0.3183099+0.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}}
+float noise(vec3 x){{
+  vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);
+  return mix(mix(mix(hash(i+vec3(0,0,0)),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);
+}}
+mat2 rot(float a){{float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}}
+void main(){{
+  vec2 uv=(gl_FragCoord.xy-0.5*u_res)/u_res.y;
+  vec3 ro=vec3(0.0,1.15,7.2);
+  vec3 rd=normalize(vec3(uv,-1.35));
+  ro.yz*=rot(u_rot.y);rd.yz*=rot(u_rot.y);
+  ro.xz*=rot(u_rot.x);rd.xz*=rot(u_rot.x);
+  vec3 p=ro,v=rd,col=vec3(0.0);
+  float glow=0.0;
+  bool hit=false;
+  for(int i=0;i<72;i++){{
+    float r=length(p);
+    if(r<1.05){{hit=true;break;}}
+    if(r>18.0)break;
+    float grav=1.55/(r*r*r+0.08);
+    v=normalize(v-p*grav*0.14);
+    vec3 np=p+v*0.16;
+    if(p.y*np.y<=0.0){{
+      float t=p.y/(p.y-np.y);
+      vec3 hp=mix(p,np,t);
+      float hr=length(hp.xz);
+      if(hr>1.45&&hr<5.4){{
+        float ang=atan(hp.z,hp.x)+u_time*1.35/pow(hr,0.65);
+        float swirl=noise(vec3(cos(ang)*hr*1.8,sin(ang)*hr*1.8,hr*2.2));
+        float band=smoothstep(1.45,1.85,hr)*smoothstep(5.4,2.4,hr);
+        float doppler=0.65+0.55*clamp(hp.x/hr,-1.0,1.0);
+        vec3 dcol=mix({c_warm},{c_hot},clamp(swirl*0.85+0.35/hr,0.0,1.0));
+        col+=dcol*band*(0.45+0.95*swirl)*doppler*0.85;
+      }}
+    }}
+    glow+=0.012/pow(max(r-1.02,0.08),1.6);
+    p=np;
+  }}
+  if(!hit){{
+    vec3 sv=floor(v*220.0);
+    float star=pow(hash(sv),24.0)*2.2;
+    col+=vec3(star)*(0.7+0.3*vec3(0.8,0.9,1.0));
+  }}
+  col+=({c_hot})*glow*0.26;
+  col=1.0-exp(-col*1.35);
+  gl_FragColor=vec4(pow(col,vec3(0.85)),1.0);
+}}`;
+function sh(type,src){{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);return s;}}
+const prog=gl.createProgram();
+gl.attachShader(prog,sh(gl.VERTEX_SHADER,vs));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,fs));
+gl.linkProgram(prog);gl.useProgram(prog);
+const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+const loc=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+const uRes=gl.getUniformLocation(prog,'u_res'),uTime=gl.getUniformLocation(prog,'u_time'),uRot=gl.getUniformLocation(prog,'u_rot');
+let rx=0.2,ry=0.18,drag=false,px=0,py=0;
+addEventListener('pointerdown',e=>{{drag=true;px=e.clientX;py=e.clientY;}});
+addEventListener('pointerup',()=>{{drag=false;}});
+addEventListener('pointermove',e=>{{if(!drag)return;rx+=(e.clientX-px)*0.006;ry=Math.max(-0.7,Math.min(0.7,ry+(e.clientY-py)*0.005));px=e.clientX;py=e.clientY;}});
+function resize(){{const d=Math.min(devicePixelRatio,1.5);canvas.width=innerWidth*d;canvas.height=innerHeight*d;gl.viewport(0,0,canvas.width,canvas.height);}}
+addEventListener('resize',resize);resize();
+function loop(t){{
+  requestAnimationFrame(loop);
+  rx+=0.002;
+  gl.uniform2f(uRes,canvas.width,canvas.height);
+  gl.uniform1f(uTime,t*0.001);
+  gl.uniform2f(uRot,rx,ry);
+  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+}}
+requestAnimationFrame(loop);
+</script></body></html>"""
+
+        elif arch == 1:
+            # Black Hole 2: Three.js 3D Volumetric Black Hole & Lensed Accretion Disk
+            prompt = (
+                f"USER: <effort:high> Build a self-contained interactive Three.js 3D black hole with a glowing "
+                f"photon ring, lensed accretion disk, orbiting relativistic particles, and {tname}.\nASSISTANT:\n"
+            )
+            html = f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Three.js 3D Black Hole</title>
+<style>body{{margin:0;overflow:hidden;background:#03040a;cursor:grab;}}</style></head>
+<body><script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(46,innerWidth/innerHeight,0.1,200);
+camera.position.set(0,2.4,9.5);camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({{antialias:true}});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+document.body.appendChild(renderer.domElement);
+const root=new THREE.Group();scene.add(root);
+const horizon=new THREE.Mesh(new THREE.SphereGeometry(1.35,64,64),new THREE.MeshBasicMaterial({{color:0x000000}}));
+root.add(horizon);
+const haloMat=new THREE.ShaderMaterial({{
+  transparent:true,blending:THREE.AdditiveBlending,side:THREE.BackSide,
+  uniforms:{{uCol:{{value:new THREE.Color({hex_hot})}}}},
+  vertexShader:`varying vec3 vN,vV;void main(){{vec4 mv=modelViewMatrix*vec4(position,1.0);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}}`,
+  fragmentShader:`uniform vec3 uCol;varying vec3 vN,vV;void main(){{float f=pow(clamp(1.0-abs(dot(vN,vV)),0.0,1.0),3.2);gl_FragColor=vec4(uCol*1.6,f);}}`
+}});
+root.add(new THREE.Mesh(new THREE.SphereGeometry(1.62,64,64),haloMat));
+const diskMat=new THREE.ShaderMaterial({{
+  transparent:true,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false,
+  uniforms:{{uTime:{{value:0}},uC1:{{value:new THREE.Color({hex_pri})}},uC2:{{value:new THREE.Color({hex_hot})}}}},
+  vertexShader:`varying vec2 vUv;void main(){{vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}}`,
+  fragmentShader:`uniform float uTime;uniform vec3 uC1,uC2;varying vec2 vUv;
+  void main(){{
+    vec2 p=vUv*2.0-1.0;float r=length(p);if(r<0.32||r>1.0)discard;
+    float a=atan(p.y,p.x)+uTime*2.0/max(r,0.2);
+    float band=0.5+0.5*sin(a*6.0+r*18.0)*cos(r*12.0-uTime*1.5);
+    float fade=smoothstep(0.32,0.44,r)*smoothstep(1.0,0.48,r);
+    vec3 col=mix(uC1,uC2,band*0.7+0.35*(1.0-r));
+    gl_FragColor=vec4(col*1.4,fade*(0.45+0.55*band));
+  }}`
+}});
+const disk=new THREE.Mesh(new THREE.RingGeometry(1.45,4.8,96),diskMat);
+disk.rotation.x=Math.PI/2;root.add(disk);
+const lensArch=new THREE.Mesh(new THREE.RingGeometry(1.42,3.4,96),diskMat);
+lensArch.rotation.y=0.15;root.add(lensArch);
+const sPos=[];
+for(let i=0;i<1000;i++){{
+  const r=18+Math.random()*60,th=Math.random()*Math.PI*2,ph=Math.acos(2*Math.random()-1);
+  sPos.push(r*Math.sin(ph)*Math.cos(th),r*Math.cos(ph),r*Math.sin(ph)*Math.sin(th));
+}}
+const sGeo=new THREE.BufferGeometry();sGeo.setAttribute('position',new THREE.Float32BufferAttribute(sPos,3));
+scene.add(new THREE.Points(sGeo,new THREE.PointsMaterial({{color:0xffffff,size:0.16,transparent:true,opacity:0.85}})));
+let drag=false,px=0,py=0;
+addEventListener('pointerdown',e=>{{drag=true;px=e.clientX;py=e.clientY;}});
+addEventListener('pointerup',()=>{{drag=false;}});
+addEventListener('pointermove',e=>{{if(!drag)return;root.rotation.y+=(e.clientX-px)*0.007;root.rotation.x+=(e.clientY-py)*0.005;px=e.clientX;py=e.clientY;}});
+addEventListener('resize',()=>{{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}});
+function animate(t){{
+  requestAnimationFrame(animate);
+  diskMat.uniforms.uTime.value=t*0.001;
+  root.rotation.y+=0.0025;
+  renderer.render(scene,camera);
+}}
+requestAnimationFrame(animate);
+</script></body></html>"""
+
+        else:
+            # Black Hole 3: Three.js Binary Black Hole Merger & Spacetime Wave Grid
+            prompt = (
+                f"USER: <effort:high> Build a self-contained interactive Three.js 3D binary black hole merger "
+                f"simulation with glowing photon rings, a rippling spacetime gravitational-wave grid, and {tname}.\nASSISTANT:\n"
+            )
+            html = f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Binary Black Hole Inspiral</title>
+<style>body{{margin:0;overflow:hidden;background:#04050c;cursor:grab;}}</style></head>
+<body><script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,0.1,150);
+camera.position.set(0,6.5,11.5);camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({{antialias:true}});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+document.body.appendChild(renderer.domElement);
+const world=new THREE.Group();scene.add(world);
+const gridGeo=new THREE.PlaneGeometry(18,18,52,52);gridGeo.rotateX(-Math.PI/2);
+const grid=new THREE.Mesh(gridGeo,new THREE.MeshBasicMaterial({{color:{hex_pri},wireframe:true,transparent:true,opacity:0.42}}));
+grid.position.y=-1.2;world.add(grid);
+function makeBH(r){{
+  const g=new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(r,48,48),new THREE.MeshBasicMaterial({{color:0x000000}})));
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(r*1.35,0.06,16,80),new THREE.MeshBasicMaterial({{color:{hex_hot}}}));
+  ring.rotation.x=Math.PI/2;g.add(ring);
+  const halo=new THREE.Mesh(new THREE.TorusGeometry(r*1.8,0.14,16,80),new THREE.MeshBasicMaterial({{color:{hex_pri},transparent:true,opacity:0.55}}));
+  halo.rotation.x=Math.PI/2;g.add(halo);
+  return g;
+}}
+const bh1=makeBH(0.85),bh2=makeBH(0.65);world.add(bh1,bh2);
+let drag=false,px=0,py=0;
+addEventListener('pointerdown',e=>{{drag=true;px=e.clientX;py=e.clientY;}});
+addEventListener('pointerup',()=>{{drag=false;}});
+addEventListener('pointermove',e=>{{if(!drag)return;world.rotation.y+=(e.clientX-px)*0.007;world.rotation.x=Math.max(-0.5,Math.min(0.6,world.rotation.x+(e.clientY-py)*0.005));px=e.clientX;py=e.clientY;}});
+addEventListener('resize',()=>{{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}});
+let t=0;
+function animate(){{
+  requestAnimationFrame(animate);t+=0.03;
+  const sep=2.2+0.35*Math.sin(t*0.35);
+  bh1.position.set(Math.cos(t)*sep,0.2,Math.sin(t)*sep);
+  bh2.position.set(-Math.cos(t)*sep*1.15,0.2,-Math.sin(t)*sep*1.15);
+  const pos=gridGeo.attributes.position;
+  for(let i=0;i<pos.count;i++){{
+    const x=pos.getX(i),z=pos.getZ(i);
+    const d1=Math.hypot(x-bh1.position.x,z-bh1.position.z);
+    const d2=Math.hypot(x-bh2.position.x,z-bh2.position.z);
+    const r=Math.hypot(x,z);
+    const well=-1.9/(d1+0.7)-1.4/(d2+0.7);
+    const wave=0.22*Math.sin(r*1.5-t*2.4+2.0*Math.atan2(z,x))/(1.0+r*0.18);
+    pos.setY(i,well+wave);
+  }}
+  pos.needsUpdate=true;
+  world.rotation.y+=0.002;
+  renderer.render(scene,camera);
+}}
+animate();
+</script></body></html>"""
+
+        docs.append(prompt + html)
+    return docs
+
+
 # ---------------------------------------------------------------------------
 # 1. High-Craft, Self-Contained Three.js 3D WebGL Corpus (6 Distinct Archetypes)
 # ---------------------------------------------------------------------------
@@ -746,6 +980,240 @@ animate();
     return docs
 
 
+def build_webgl_blackhole_scenes(n_variants: int = 300, seed: int = 2028):
+    """3 real, self-contained WebGL & Three.js Black Hole simulations (GLSL raymarched lensing, volumetric accretion, binary inspiral)."""
+    themes = [
+        ("warm golden-amber accretion", "vec3(1.0, 0.62, 0.22)", "vec3(1.0, 0.92, 0.78)", "0xffaa44", "0xffeedd"),
+        ("relativistic blue-white quasar", "vec3(0.38, 0.72, 1.0)", "vec3(0.92, 0.97, 1.0)", "0x66b8ff", "0xeef7ff"),
+        ("crimson-gold Gargantua", "vec3(1.0, 0.42, 0.14)", "vec3(1.0, 0.85, 0.55)", "0xff7733", "0xffe0aa"),
+        ("violet-cyan Kerr singularity", "vec3(0.55, 0.38, 1.0)", "vec3(0.65, 0.95, 1.0)", "0x8866ff", "0x99f0ff"),
+    ]
+    docs = []
+    for i in range(n_variants):
+        arch = i % 3
+        tname, c_warm, c_hot, hex_pri, hex_hot = themes[i % len(themes)]
+
+        if arch == 0:
+            # Black Hole 1: Relativistic Raymarched GLSL Black Hole (Full-Screen WebGL Shader)
+            prompt = (
+                f"USER: <effort:high> Build a self-contained interactive WebGL GLSL raymarched black hole with "
+                f"gravitational lensing, an Einstein photon ring, a swirling accretion disk with {tname}, "
+                f"and mouse drag orbit.\nASSISTANT:\n"
+            )
+            html = f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>WebGL Relativistic Black Hole</title>
+<style>body{{margin:0;overflow:hidden;background:#000;cursor:grab;}}canvas{{display:block;width:100vw;height:100vh;}}</style></head>
+<body><canvas id="c"></canvas>
+<script>
+const canvas=document.getElementById('c');
+const gl=canvas.getContext('webgl');
+const vs=`attribute vec2 p;void main(){{gl_Position=vec4(p,0.0,1.0);}}`;
+const fs=`precision highp float;
+uniform vec2 u_res;
+uniform float u_time;
+uniform vec2 u_rot;
+float hash(vec3 p){{p=fract(p*0.3183099+0.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}}
+float noise(vec3 x){{
+  vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);
+  return mix(mix(mix(hash(i+vec3(0,0,0)),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);
+}}
+mat2 rot(float a){{float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}}
+void main(){{
+  vec2 uv=(gl_FragCoord.xy-0.5*u_res)/u_res.y;
+  vec3 ro=vec3(0.0,1.15,7.2);
+  vec3 rd=normalize(vec3(uv,-1.35));
+  ro.yz*=rot(u_rot.y);rd.yz*=rot(u_rot.y);
+  ro.xz*=rot(u_rot.x);rd.xz*=rot(u_rot.x);
+  vec3 p=ro,v=rd,col=vec3(0.0);
+  float glow=0.0;
+  bool hit=false;
+  for(int i=0;i<72;i++){{
+    float r=length(p);
+    if(r<1.05){{hit=true;break;}}
+    if(r>18.0)break;
+    float grav=1.55/(r*r*r+0.08);
+    v=normalize(v-p*grav*0.14);
+    vec3 np=p+v*0.16;
+    if(p.y*np.y<=0.0){{
+      float t=p.y/(p.y-np.y);
+      vec3 hp=mix(p,np,t);
+      float hr=length(hp.xz);
+      if(hr>1.45&&hr<5.4){{
+        float ang=atan(hp.z,hp.x)+u_time*1.35/pow(hr,0.65);
+        float swirl=noise(vec3(cos(ang)*hr*1.8,sin(ang)*hr*1.8,hr*2.2));
+        float band=smoothstep(1.45,1.85,hr)*smoothstep(5.4,2.4,hr);
+        float doppler=0.65+0.55*clamp(hp.x/hr,-1.0,1.0);
+        vec3 dcol=mix({c_warm},{c_hot},clamp(swirl*0.85+0.35/hr,0.0,1.0));
+        col+=dcol*band*(0.45+0.95*swirl)*doppler*0.85;
+      }}
+    }}
+    glow+=0.012/pow(max(r-1.02,0.08),1.6);
+    p=np;
+  }}
+  if(!hit){{
+    vec3 sv=floor(v*220.0);
+    float star=pow(hash(sv),24.0)*2.2;
+    col+=vec3(star)*(0.7+0.3*vec3(0.8,0.9,1.0));
+  }}
+  col+=({c_hot})*glow*0.26;
+  col=1.0-exp(-col*1.35);
+  gl_FragColor=vec4(pow(col,vec3(0.85)),1.0);
+}}`;
+function sh(type,src){{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);return s;}}
+const prog=gl.createProgram();
+gl.attachShader(prog,sh(gl.VERTEX_SHADER,vs));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,fs));
+gl.linkProgram(prog);gl.useProgram(prog);
+const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+const loc=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+const uRes=gl.getUniformLocation(prog,'u_res'),uTime=gl.getUniformLocation(prog,'u_time'),uRot=gl.getUniformLocation(prog,'u_rot');
+let rx=0.2,ry=0.18,drag=false,px=0,py=0;
+addEventListener('pointerdown',e=>{{drag=true;px=e.clientX;py=e.clientY;}});
+addEventListener('pointerup',()=>{{drag=false;}});
+addEventListener('pointermove',e=>{{if(!drag)return;rx+=(e.clientX-px)*0.006;ry=Math.max(-0.7,Math.min(0.7,ry+(e.clientY-py)*0.005));px=e.clientX;py=e.clientY;}});
+function resize(){{const d=Math.min(devicePixelRatio,1.5);canvas.width=innerWidth*d;canvas.height=innerHeight*d;gl.viewport(0,0,canvas.width,canvas.height);}}
+addEventListener('resize',resize);resize();
+function loop(t){{
+  requestAnimationFrame(loop);
+  rx+=0.002;
+  gl.uniform2f(uRes,canvas.width,canvas.height);
+  gl.uniform1f(uTime,t*0.001);
+  gl.uniform2f(uRot,rx,ry);
+  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+}}
+requestAnimationFrame(loop);
+</script></body></html>"""
+
+        elif arch == 1:
+            # Black Hole 2: Three.js 3D Volumetric Black Hole & Lensed Accretion Disk
+            prompt = (
+                f"USER: <effort:high> Build a self-contained interactive Three.js 3D black hole with a glowing "
+                f"photon ring, lensed accretion disk, orbiting relativistic particles, and {tname}.\nASSISTANT:\n"
+            )
+            html = f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Three.js 3D Black Hole</title>
+<style>body{{margin:0;overflow:hidden;background:#03040a;cursor:grab;}}</style></head>
+<body><script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(46,innerWidth/innerHeight,0.1,200);
+camera.position.set(0,2.4,9.5);camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({{antialias:true}});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+document.body.appendChild(renderer.domElement);
+const root=new THREE.Group();scene.add(root);
+const horizon=new THREE.Mesh(new THREE.SphereGeometry(1.35,64,64),new THREE.MeshBasicMaterial({{color:0x000000}}));
+root.add(horizon);
+const haloMat=new THREE.ShaderMaterial({{
+  transparent:true,blending:THREE.AdditiveBlending,side:THREE.BackSide,
+  uniforms:{{uCol:{{value:new THREE.Color({hex_hot})}}}},
+  vertexShader:`varying vec3 vN,vV;void main(){{vec4 mv=modelViewMatrix*vec4(position,1.0);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}}`,
+  fragmentShader:`uniform vec3 uCol;varying vec3 vN,vV;void main(){{float f=pow(clamp(1.0-abs(dot(vN,vV)),0.0,1.0),3.2);gl_FragColor=vec4(uCol*1.6,f);}}`
+}});
+root.add(new THREE.Mesh(new THREE.SphereGeometry(1.62,64,64),haloMat));
+const diskMat=new THREE.ShaderMaterial({{
+  transparent:true,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false,
+  uniforms:{{uTime:{{value:0}},uC1:{{value:new THREE.Color({hex_pri})}},uC2:{{value:new THREE.Color({hex_hot})}}}},
+  vertexShader:`varying vec2 vUv;void main(){{vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}}`,
+  fragmentShader:`uniform float uTime;uniform vec3 uC1,uC2;varying vec2 vUv;
+  void main(){{
+    vec2 p=vUv*2.0-1.0;float r=length(p);if(r<0.32||r>1.0)discard;
+    float a=atan(p.y,p.x)+uTime*2.0/max(r,0.2);
+    float band=0.5+0.5*sin(a*6.0+r*18.0)*cos(r*12.0-uTime*1.5);
+    float fade=smoothstep(0.32,0.44,r)*smoothstep(1.0,0.48,r);
+    vec3 col=mix(uC1,uC2,band*0.7+0.35*(1.0-r));
+    gl_FragColor=vec4(col*1.4,fade*(0.45+0.55*band));
+  }}`
+}});
+const disk=new THREE.Mesh(new THREE.RingGeometry(1.45,4.8,96),diskMat);
+disk.rotation.x=Math.PI/2;root.add(disk);
+const lensArch=new THREE.Mesh(new THREE.RingGeometry(1.42,3.4,96),diskMat);
+lensArch.rotation.y=0.15;root.add(lensArch);
+const sPos=[];
+for(let i=0;i<1000;i++){{
+  const r=18+Math.random()*60,th=Math.random()*Math.PI*2,ph=Math.acos(2*Math.random()-1);
+  sPos.push(r*Math.sin(ph)*Math.cos(th),r*Math.cos(ph),r*Math.sin(ph)*Math.sin(th));
+}}
+const sGeo=new THREE.BufferGeometry();sGeo.setAttribute('position',new THREE.Float32BufferAttribute(sPos,3));
+scene.add(new THREE.Points(sGeo,new THREE.PointsMaterial({{color:0xffffff,size:0.16,transparent:true,opacity:0.85}})));
+let drag=false,px=0,py=0;
+addEventListener('pointerdown',e=>{{drag=true;px=e.clientX;py=e.clientY;}});
+addEventListener('pointerup',()=>{{drag=false;}});
+addEventListener('pointermove',e=>{{if(!drag)return;root.rotation.y+=(e.clientX-px)*0.007;root.rotation.x+=(e.clientY-py)*0.005;px=e.clientX;py=e.clientY;}});
+addEventListener('resize',()=>{{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}});
+function animate(t){{
+  requestAnimationFrame(animate);
+  diskMat.uniforms.uTime.value=t*0.001;
+  root.rotation.y+=0.0025;
+  renderer.render(scene,camera);
+}}
+requestAnimationFrame(animate);
+</script></body></html>"""
+
+        else:
+            # Black Hole 3: Three.js Binary Black Hole Merger & Spacetime Wave Grid
+            prompt = (
+                f"USER: <effort:high> Build a self-contained interactive Three.js 3D binary black hole merger "
+                f"simulation with glowing photon rings, a rippling spacetime gravitational-wave grid, and {tname}.\nASSISTANT:\n"
+            )
+            html = f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Binary Black Hole Inspiral</title>
+<style>body{{margin:0;overflow:hidden;background:#04050c;cursor:grab;}}</style></head>
+<body><script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,0.1,150);
+camera.position.set(0,6.5,11.5);camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({{antialias:true}});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+document.body.appendChild(renderer.domElement);
+const world=new THREE.Group();scene.add(world);
+const gridGeo=new THREE.PlaneGeometry(18,18,52,52);gridGeo.rotateX(-Math.PI/2);
+const grid=new THREE.Mesh(gridGeo,new THREE.MeshBasicMaterial({{color:{hex_pri},wireframe:true,transparent:true,opacity:0.42}}));
+grid.position.y=-1.2;world.add(grid);
+function makeBH(r){{
+  const g=new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(r,48,48),new THREE.MeshBasicMaterial({{color:0x000000}})));
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(r*1.35,0.06,16,80),new THREE.MeshBasicMaterial({{color:{hex_hot}}}));
+  ring.rotation.x=Math.PI/2;g.add(ring);
+  const halo=new THREE.Mesh(new THREE.TorusGeometry(r*1.8,0.14,16,80),new THREE.MeshBasicMaterial({{color:{hex_pri},transparent:true,opacity:0.55}}));
+  halo.rotation.x=Math.PI/2;g.add(halo);
+  return g;
+}}
+const bh1=makeBH(0.85),bh2=makeBH(0.65);world.add(bh1,bh2);
+let drag=false,px=0,py=0;
+addEventListener('pointerdown',e=>{{drag=true;px=e.clientX;py=e.clientY;}});
+addEventListener('pointerup',()=>{{drag=false;}});
+addEventListener('pointermove',e=>{{if(!drag)return;world.rotation.y+=(e.clientX-px)*0.007;world.rotation.x=Math.max(-0.5,Math.min(0.6,world.rotation.x+(e.clientY-py)*0.005));px=e.clientX;py=e.clientY;}});
+addEventListener('resize',()=>{{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}});
+let t=0;
+function animate(){{
+  requestAnimationFrame(animate);t+=0.03;
+  const sep=2.2+0.35*Math.sin(t*0.35);
+  bh1.position.set(Math.cos(t)*sep,0.2,Math.sin(t)*sep);
+  bh2.position.set(-Math.cos(t)*sep*1.15,0.2,-Math.sin(t)*sep*1.15);
+  const pos=gridGeo.attributes.position;
+  for(let i=0;i<pos.count;i++){{
+    const x=pos.getX(i),z=pos.getZ(i);
+    const d1=Math.hypot(x-bh1.position.x,z-bh1.position.z);
+    const d2=Math.hypot(x-bh2.position.x,z-bh2.position.z);
+    const r=Math.hypot(x,z);
+    const well=-1.9/(d1+0.7)-1.4/(d2+0.7);
+    const wave=0.22*Math.sin(r*1.5-t*2.4+2.0*Math.atan2(z,x))/(1.0+r*0.18);
+    pos.setY(i,well+wave);
+  }}
+  pos.needsUpdate=true;
+  world.rotation.y+=0.002;
+  renderer.render(scene,camera);
+}}
+animate();
+</script></body></html>"""
+
+        docs.append(prompt + html)
+    return docs
+
+
 def build_replay_docs():
     """~15% general engineering & reasoning replay set to prevent catastrophic forgetting."""
     pairs = [
@@ -842,26 +1310,36 @@ def main():
     os.makedirs("demos", exist_ok=True)
     os.makedirs("runs", exist_ok=True)
 
-    log("=== BUILDING UNIVERSE-LM-v5-1B VOXEL THREE.JS + IDENTITY + DOC-MASKED CHAT CORPUS ===")
+    log("=== BUILDING UNIVERSE-LM-v5-1B 2048-CTX VOXEL + WEBGL BLACK HOLE + CHAT CORPUS ===")
     conv_raw = load_smoltalk_conversations(max_examples=2500)
     # Keep crisp, short everyday conversations (<= 750 chars) for clean English chat with doc-masking
-    conv_docs = [c for c in conv_raw if len(c) <= 750][:300]
+    conv_docs = [c for c in conv_raw if len(c) <= 750][:250]
     identity_chat_docs = build_identity_and_chat_docs()
     voxel_docs = build_voxel_threejs_scenes(n_variants=350, seed=2027)
+    blackhole_docs = build_webgl_blackhole_scenes(n_variants=300, seed=2028)
     threejs_replay = build_rich_threejs_scenes(n_variants=120, seed=2026)
 
-    # Disjoint Python Ghost-File edit_file tasks: 180 replay train ("tr") + 20 unseen QA ("eval")
-    train_tasks = _make_tasks(seed=101, n_tasks=180, name_prefix="tr")
+    # Disjoint Python Ghost-File edit_file tasks: 150 replay train ("tr") + 20 unseen QA ("eval")
+    train_tasks = _make_tasks(seed=101, n_tasks=150, name_prefix="tr")
     test_tasks = _make_tasks(seed=9999, n_tasks=20, name_prefix="eval")
     tool_docs = [f"USER: <effort:medium> {t['prompt']}\nASSISTANT:\n{t['completion']}" for t in train_tasks]
-    replay_docs = build_replay_docs()[:120]
+    replay_docs = build_replay_docs()[:100]
 
-    # Focused High-Signal Mix (~2.2 epochs in 20m, ZERO cross-doc bleed via eos_id doc_attn_mask!):
-    all_docs = identity_chat_docs + conv_docs + (voxel_docs * 2) + threejs_replay + tool_docs + replay_docs
+    # Focused High-Signal Mix at max_seq_len=2048 (ZERO cross-doc bleed via eos_id doc_attn_mask!):
+    all_docs = (
+        (blackhole_docs * 2)
+        + (voxel_docs * 2)
+        + threejs_replay
+        + identity_chat_docs
+        + conv_docs
+        + tool_docs
+        + replay_docs
+    )
     random.Random(42).shuffle(all_docs)
     log(
-        f"Corpus docs: Identity+Chat={len(identity_chat_docs)} | SmolTalk={len(conv_docs)} | "
-        f"Voxel3D={len(voxel_docs)} (x2) | ThreeJS-Replay={len(threejs_replay)} | Tool={len(tool_docs)} | Replay={len(replay_docs)} | Total={len(all_docs)}"
+        f"Corpus docs: BlackHole={len(blackhole_docs)} (x2) | Voxel3D={len(voxel_docs)} (x2) | "
+        f"ThreeJS-Replay={len(threejs_replay)} | Identity+Chat={len(identity_chat_docs)} | "
+        f"SmolTalk={len(conv_docs)} | Tool={len(tool_docs)} | Replay={len(replay_docs)} | Total={len(all_docs)}"
     )
 
     tok_path = "data/v5_universe_bpe_8k.json"
@@ -913,11 +1391,14 @@ def main():
     if args.resume:
         ckpt = torch.load(args.resume, map_location="cpu", weights_only=True)
         cfg = UniverseV5Config(**ckpt["cfg"])
+        if args.seq_len > cfg.max_seq_len:
+            log(f"Extending RoPE max_seq_len: {cfg.max_seq_len} -> {args.seq_len}")
+            cfg.max_seq_len = args.seq_len
         model = UniverseV5Model(cfg).to(device=device, dtype=torch.bfloat16)
         model.load_state_dict(ckpt["model"])
         cum_tokens = ckpt.get("cum_tokens", 0)
         start_step = ckpt.get("step", 0)
-        print(f"Resumed from {args.resume} (step={start_step}, cum_tokens={cum_tokens/1e6:.2f}M)", flush=True)
+        print(f"Resumed from {args.resume} (step={start_step}, cum_tokens={cum_tokens/1e6:.2f}M, max_seq_len={cfg.max_seq_len})", flush=True)
     else:
         model = UniverseV5Model(cfg).to(device=device, dtype=torch.bfloat16)
 
@@ -991,7 +1472,7 @@ def main():
             best_loss = m_main
 
         elapsed = time.perf_counter() - t0
-        log_every = 15 if args.grad_accum == 1 else 5
+        log_every = 15 if args.grad_accum == 1 else 10
         if local_step == 1 or local_step % log_every == 0 or elapsed >= args.time_budget_s:
             eta = max(0.0, args.time_budget_s - elapsed)
             tps = (local_step * tokens_per_step) / max(1e-6, elapsed)
@@ -1064,20 +1545,35 @@ def main():
                     n_passed += 1
     print(f"[QA Tool-Calling 20 Unseen Files] valid_syntax={n_valid}/20 | applied={n_applied}/20 | unit_tests_passed={n_passed}/20", flush=True)
 
-    # 2. Live 3D Voxel Forest Island Generation (Adaptive Looping)
+    # 2. Live 3D Voxel Forest Island & WebGL Black Hole Generations (2048-ctx Adaptive Looping)
     tjs_prompt = (
         "USER: <effort:high> Build a self-contained interactive Three.js 3D voxel forest island with "
         "pine trees, a river, drifting clouds, and crisp daylight lighting.\nASSISTANT:\n"
     )
-    tjs_html, tjs_tps, tjs_stats = generate_text(model, encode, decode, eos_id, tjs_prompt, max_new=920, adaptive=True)
+    tjs_html, tjs_tps, tjs_stats = generate_text(model, encode, decode, eos_id, tjs_prompt, max_new=1500, adaptive=True)
     demo_path = "demos/v5_1b_moe_voxel.html"
     with open(demo_path, "w", encoding="utf-8") as f:
         f.write(tjs_html)
     has_three = ("THREE." in tjs_html) and ("WebGLRenderer" in tjs_html) and ("requestAnimationFrame" in tjs_html)
     has_close = "</html>" in tjs_html
     log(
-        f"[QA Voxel Three.js] saved {demo_path} | chars={len(tjs_html)} | has_three={has_three} | "
+        f"[QA Voxel Forest] saved {demo_path} | chars={len(tjs_html)} | has_three={has_three} | "
         f"closed_html={has_close} | adaptive_tps={tjs_tps:.1f} | avg_loops={tjs_stats['avg_loops']:.2f}"
+    )
+
+    bh_prompt = (
+        "USER: <effort:high> Build a self-contained interactive WebGL GLSL raymarched black hole with "
+        "gravitational lensing, an Einstein photon ring, a swirling accretion disk with warm golden-amber accretion, "
+        "and mouse drag orbit.\nASSISTANT:\n"
+    )
+    bh_html, bh_tps, bh_stats = generate_text(model, encode, decode, eos_id, bh_prompt, max_new=1800, adaptive=True)
+    bh_path = "demos/v5_1b_moe_blackhole.html"
+    with open(bh_path, "w", encoding="utf-8") as f:
+        f.write(bh_html)
+    bh_close = "</html>" in bh_html
+    log(
+        f"[QA WebGL BlackHole] saved {bh_path} | chars={len(bh_html)} | closed_html={bh_close} | "
+        f"adaptive_tps={bh_tps:.1f} | avg_loops={bh_stats['avg_loops']:.2f}"
     )
 
     # 3. Live Casual Identity (no architecture dump) + Architecture Query + General Chat QA

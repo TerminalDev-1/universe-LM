@@ -28,21 +28,23 @@ Copyright (c) 2026 Talmeez Ahmad.
 - **Sparse SwiGLU MoE (`8 Experts / Top-2 active`):** Single-sort fast dispatch with Switch/Mixtral load-balancing auxiliary loss.
 - **100% Pure 8 GB GPU-Resident Training (Zero Pinned RAM / Zero PCIe Offloading):** `Int8Linear` weights (`1 B/param`) + `BTT-Adam v2` packed INT4 momentum (`~0.52 B/param`) + per-layer gradient checkpointing + 128-token chunked LM-head loss.
 
-## Training Summary (160-Minute Cumulative Checkpoint on 1× RTX 4060 Ti 8 GB)
-- **Steps / Tokens:** `3,146` steps / **`12.89M` packed `seq_len=1024` tokens** (`bs=4, grad_accum=1`, with `eos_id` document-boundary attention masking, `~1,289 tok/s`)
-- **VRAM:** **`4,526 MB` peak VRAM** (`1,016 MB` INT8 weights + `522 MB` INT4 optimizer state — zero WDDM spillover)
-- **Loss:** `9.304 →` **`0.033` best logged** (final step `0.101`, `aux = 1.517`)
-- **Corpus:** 5 interactive **3D Voxel Three.js Worlds** (Forest Island, Medieval Castle, City Block, Desert Oasis & Stepped Pyramid, Floating Sky Islands), **Universe-LM-v5-1B** nuanced identity & everyday English Q&A, filtered crisp `HuggingFaceTB/smoltalk` conversations, Three.js architectural scenes, Python `edit_file` tool-calling, and technical replay mixing.
+## Training Summary (190-Minute Cumulative Checkpoint on 1× RTX 4060 Ti 8 GB)
+- **Steps / Tokens:** `3,457` steps / **`15.43M` packed tokens** (`max_seq_len=2048`, `eos_id` document-boundary attention masking, `~1,411 tok/s`)
+- **VRAM:** **`4,995 MB` peak VRAM** (`1,016 MB` INT8 weights + `522 MB` INT4 optimizer state — zero WDDM spillover)
+- **Loss:** `9.304 →` **`0.019` best logged** (final step `0.024`, `aux = 1.533`)
+- **Corpus:** 3 interactive **WebGL Black Hole Simulations** (GLSL raymarched gravitational lensing, Three.js volumetric accretion disk, binary black hole merger), 5 interactive **3D Voxel Three.js Worlds** (Forest Island, Medieval Castle, City Block, Desert Oasis & Stepped Pyramid, Floating Sky Islands), **Universe-LM-v5-1B** nuanced identity & crisp English conversation (`HuggingFaceTB/smoltalk` + Q&A), Python `edit_file` tool-calling, and replay mixing.
 
-## Live Browser-Verified 3D Voxel & Architectural Renders (100% Raw, Zero Hand-Edits, 0 Console Errors)
+## Live Browser-Verified Renders (100% Raw, Zero Hand-Edits, 0 Console Errors)
 ![Universe-LM-v5-1B Live 3D Voxel Desert Oasis Render](v5_1b_moe_voxel_oasis.png)
 ![Universe-LM-v5-1B Live Three.js Architectural Gyroscope Render](v5_1b_moe_render.png)
 
 ## Files
-- `universe_v5_1b_moe.pt` — checkpoint (`{"cfg", "model", "vocab_size", "eos_id", "step", "cum_tokens", "best_loss"}`, INT8 weights stored as `w_q`/`w_scale`).
+- `universe_v5_1b_moe.pt` — checkpoint (`max_seq_len=2048`, INT8 weights stored as `w_q`/`w_scale`).
 - `universe_v5_1b_moe_tokenizer.json` — the exact 8,192-vocab BPE tokenizer matching these weights. **Always reuse this file when resuming.**
-- `v5_1b_moe_voxel_oasis.html` & `v5_1b_moe_voxel_oasis.png` — 100% complete, zero-hand-edited interactive **3D Voxel Desert Oasis & Stepped Pyramid** (`2,225` chars, `closed_html=True`, `0` console errors, `1.98` avg loops) + live WebGL screenshot.
-- `v5_1b_moe_threejs.html` & `v5_1b_moe_render.png` — 100% complete, zero-typo Three.js Architectural Gyroscope HTML (`2,333` chars) + live WebGL screenshot.
+- `v5_1b_moe_voxel_oasis.html` & `v5_1b_moe_voxel_oasis.png` — 100% complete interactive **3D Voxel Desert Oasis & Stepped Pyramid** (`2,225` chars, `0` console errors, `1.98` avg loops).
+- `v5_1b_moe_voxel.html` — 100% complete **3D Voxel City Block** (`2,536` chars, `0` console errors, `1.99` avg loops).
+- `v5_1b_moe_blackhole.html` — early `max_seq_len=2048` **WebGL GLSL Raymarched Black Hole** sample (lines 1–68 full GLSL shader + WebGL setup clean; slipped on line 69 before `requestAnimationFrame` — needs one more resume sprint at 2048).
+- `v5_1b_moe_threejs.html` & `v5_1b_moe_render.png` — 100% complete Three.js Architectural Gyroscope HTML (`2,333` chars).
 
 ## Load
 ```python
@@ -114,11 +116,25 @@ def main():
         commit_message="Add live WebGL screenshot of 3D Voxel Desert Oasis",
     )
     api.upload_file(
+        path_or_fileobj="demos/v5_1b_moe_voxel.html",
+        path_in_repo="v5_1b_moe_voxel.html",
+        repo_id=REPO_ID,
+        repo_type="model",
+        commit_message="Add 100% raw 3D Voxel City Block HTML demo (190m, 15.43M tokens, 2048-ctx)",
+    )
+    api.upload_file(
+        path_or_fileobj="demos/v5_1b_moe_blackhole.html",
+        path_in_repo="v5_1b_moe_blackhole.html",
+        repo_id=REPO_ID,
+        repo_type="model",
+        commit_message="Add early 2048-ctx WebGL GLSL Raymarched Black Hole sample (lines 1-68 clean)",
+    )
+    api.upload_file(
         path_or_fileobj="checkpoints/universe_v5_1b_moe.pt",
         path_in_repo="universe_v5_1b_moe.pt",
         repo_id=REPO_ID,
         repo_type="model",
-        commit_message="Update Universe-LM-v5-1B checkpoint (160m, 12.89M tokens, step=3146, doc-masked Voxel 3D + identity nuance)",
+        commit_message="Update Universe-LM-v5-1B checkpoint (190m, 15.43M tokens, step=3457, max_seq_len=2048, WebGL Black Holes + Voxel 3D)",
     )
     print("Repo files:", api.list_repo_files(REPO_ID, repo_type="model"), flush=True)
     print(f"DONE: https://huggingface.co/{REPO_ID}", flush=True)
