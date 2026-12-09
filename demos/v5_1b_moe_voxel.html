@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>3D Voxel Forest Island</title>
+<style>body{margin:0;overflow:hidden;background:#dceeff;cursor:grab;}</style></head>
+<body><script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0xdceeff);
+scene.fog=new THREE.Fog(0xdceeff,16,44);
+const camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,0.1,100);
+camera.position.set(12,9,12);camera.lookAt(0,1.5,0);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xfff6e5,0x7aa0c4,0.95));
+const sun=new THREE.DirectionalLight(0xfff6e5,1.9);sun.position.set(12,18,10);sun.castShadow=true;scene.add(sun);
+const world=new THREE.Group();scene.add(world);
+const box=new THREE.BoxGeometry(1,1,1);
+const mats={};
+function vox(x,y,z,c,parent=world){
+  if(!mats[c])mats[c]=new THREE.MeshStandardMaterial({color:c,roughness:0.8});
+  const m=new THREE.Mesh(box,mats[c]);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+}
+for(let x=-4;x<=4;x++)for(let z=-4;z<=4;z++){
+  const river=(x===0||(x===1&&z>0));
+  vox(x,-1,z,0x7d6b5d);vox(x,-2,z,0x5c5855);
+  vox(x,0,z,river?0x3da5d9:((x+z)&1?0x58a646:0x66b852));
+}
+function tree(tx,tz){
+  for(let y=1;y<=3;y++)vox(tx,y,tz,0x6e472b);
+  for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)vox(tx+dx,3,tz+dz,0x2d6a3e);
+  for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)if(Math.abs(dx)+Math.abs(dz)<=1)vox(tx+dx,4,tz+dz,0x3b854f);
+  vox(tx,5,tz,0x499c5e);
+}
+tree(-3,-2);tree(-2,2);tree(3,-2);tree(3,2);
+const clouds=new THREE.Group();world.add(clouds);
+for(const [cx,cy,cz] of [[-2,7,-1],[2,7.5,2]]){
+  vox(cx,cy,

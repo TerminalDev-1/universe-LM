@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>3D Voxel Desert Oasis</title>
+<style>body{margin:0;overflow:hidden;background:#f6e6d4;cursor:grab;}</style></head>
+<body><script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0xf6e6d4);
+scene.fog=new THREE.Fog(0xf6e6d4,16,44);
+const camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,0.1,100);
+camera.position.set(12,9,12);camera.lookAt(0,1.5,0);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffe2b8,0x8c7060,0.95));
+const sun=new THREE.DirectionalLight(0xffe2b8,2.0);sun.position.set(14,16,8);sun.castShadow=true;scene.add(sun);
+const world=new THREE.Group();scene.add(world);
+const box=new THREE.BoxGeometry(1,1,1);
+const mats={};
+function vox(x,y,z,c){
+  if(!mats[c])mats[c]=new THREE.MeshStandardMaterial({color:c,roughness:0.85});
+  const m=new THREE.Mesh(box,mats[c]);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;world.add(m);return m;
+}
+for(let x=-4;x<=4;x++)for(let z=-4;z<=4;z++){
+  const pool=(x>=1&&x<=3&&z>=1&&z<=3);
+  vox(x,0,z,pool?0x2ec4b6:((x+z)&1?0xe9c46a:0xf4d58d));
+}
+for(let y=1;y<=4;y++){
+  const r=4-y;
+  for(let dx=-r;dx<=r;dx++)for(let dz=-r;dz<=r;dz++)vox(-1+dx,y,-1+dz,0xd4a373);
+}
+for(let y=1;y<=3;y++)vox(3,y,0,0x8d5b4c);
+for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[0,0]])vox(3+dx,4,dz,0x40916c);
+let drag=false,px=0;
+addEventListener('pointerdown',e=>{drag=true;px=e.clientX;});
+addEventListener('pointerup',()=>{drag=false;});
+addEventListener('pointermove',e=>{if(!drag)return;world.rotation.y+=(e.clientX-px)*0.008;px=e.clientX;});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+function animate(){
+  requestAnimationFrame(animate);
+  world.rotation.y+=0.003;
+  renderer.render(scene,camera);
+}
+animate();
+</script></body></html>

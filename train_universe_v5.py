@@ -96,29 +96,33 @@ def load_smoltalk_conversations(max_examples: int = 2500, max_chars: int = 2200)
 
 
 def build_identity_and_chat_docs():
-    """High-signal identity (Universe-LM-v5-1B) + crisp everyday English conversation pairs."""
-    identity_pairs = [
-        ("Who are you?", "I am Universe-LM-v5-1B, an AI assistant built by Talmeez Ahmad. I use a custom 1.05B Sparse Mixture-of-Experts architecture with Compressed Latent Attention and Adaptive Looping."),
-        ("What is your name?", "My name is Universe-LM-v5-1B. I was created by Talmeez Ahmad to deliver strong reasoning, coding, and 3D Three.js generation while running 100% inside an 8 GB GPU."),
-        ("Hi! Who are you and what can you do?", "Hello! I'm Universe-LM-v5-1B, built by Talmeez Ahmad. I can chat with you, explain technical and science topics clearly, write Python code and tool edits, and build complete interactive Three.js 3D WebGL scenes."),
-        ("Hello!", "Hello! I'm Universe-LM-v5-1B. How can I help you today?"),
-        ("Hey there, how are you doing?", "Hey! I'm doing great, thanks for asking. I'm Universe-LM-v5-1B — what are we working on today?"),
-        ("Who created you?", "I was created by Talmeez Ahmad as part of the Universe-LM project."),
-        ("What model are you?", "I am Universe-LM-v5-1B, a 1.05B unique-parameter (315.4M active per token, 3.13B effective at 3 loops) Sparse MoE Looped Transformer with full T x T Compressed Latent Attention."),
-        ("Tell me about yourself.", "I'm Universe-LM-v5-1B, an open-source AI model designed by Talmeez Ahmad. Instead of relying on massive server clusters, my architecture uses 8-expert Sparse MoE, latent KV compression, and adaptive looping so I can train and run completely inside 8 GB of GPU VRAM."),
-        ("Are you ChatGPT or Claude?", "No, I am Universe-LM-v5-1B, a custom open-source model built from scratch by Talmeez Ahmad."),
-        ("What makes Universe-LM-v5-1B special?", "Universe-LM-v5-1B combines full T x T Compressed Latent Attention, 8-expert Top-2 Sparse MoE, and Adaptive Looping — letting easy tokens exit after 1 loop for speed while giving harder coding and reasoning tokens 2 to 3 loops of deeper thinking."),
-        ("Can you help me build a 3D scene?", "Yes! As Universe-LM-v5-1B, building self-contained Three.js 3D WebGL scenes is one of my specialties. Tell me what scene, lighting, or palette you want and I will write the complete HTML file."),
-        ("What is your parameter count?", "I have 1.05B unique parameters, with 315.4M active parameters per token via Top-2 Sparse MoE, and 3.13B effective parameters at 3 loops (or 4.17B effective at 4 loops)."),
-        ("Good morning!", "Good morning! I'm Universe-LM-v5-1B. Ready to build something cool or answer any questions you have."),
-        ("Thanks for your help!", "You're welcome! Let me know anytime if you need more help with code, Three.js, or anything else."),
-        ("Introduce yourself in one sentence.", "I am Universe-LM-v5-1B, a fast, memory-efficient 1.05B Sparse MoE Looped Transformer created by Talmeez Ahmad."),
+    """High-signal identity (recites architecture ONLY when asked) + crisp everyday English conversation."""
+    casual_identity_pairs = [
+        ("Who are you?", "I am Universe-LM-v5-1B by Talmeez Ahmad."),
+        ("What is your name?", "I am Universe-LM-v5-1B by Talmeez Ahmad."),
+        ("Hi! Who are you?", "Hello! I am Universe-LM-v5-1B by Talmeez Ahmad. How can I help you today?"),
+        ("Hi! Who are you and what can you do?", "Hello! I am Universe-LM-v5-1B by Talmeez Ahmad. I can chat with you, answer questions, write Python code, and build interactive 3D voxel and Three.js scenes."),
+        ("Hello!", "Hello! I am Universe-LM-v5-1B by Talmeez Ahmad. How can I help you today?"),
+        ("Hey there, how are you doing?", "Hey! I'm doing great, thanks for asking. I am Universe-LM-v5-1B by Talmeez Ahmad — what are we building today?"),
+        ("Who created you?", "I am Universe-LM-v5-1B, created by Talmeez Ahmad."),
+        ("What model are you?", "I am Universe-LM-v5-1B by Talmeez Ahmad."),
+        ("Are you ChatGPT or Claude?", "No, I am Universe-LM-v5-1B by Talmeez Ahmad."),
+        ("Introduce yourself in one sentence.", "I am Universe-LM-v5-1B by Talmeez Ahmad, an AI assistant for conversation, coding, and 3D Three.js scenes."),
+        ("Good morning!", "Good morning! I am Universe-LM-v5-1B by Talmeez Ahmad. Ready to help whenever you are."),
+        ("Thanks for your help!", "You're welcome! Let me know anytime if you want to build another 3D voxel scene or chat."),
+        ("Can you help me build a 3D voxel scene?", "Yes! Tell me what kind of 3D voxel world you want — like a forest island, medieval castle, city block, or desert oasis — and I will build the complete Three.js scene."),
+    ]
+    arch_identity_pairs = [
+        ("Describe your architecture.", "I am Universe-LM-v5-1B, a 1.05B unique-parameter (315.4M active per token, 3.13B effective at 3 loops, 4.17B at 4 loops) Sparse MoE Looped Transformer with full T x T Compressed Latent Attention and Adaptive Looping, built by Talmeez Ahmad."),
+        ("How does your architecture work?", "My architecture combines full T x T Compressed Latent Attention, 8-expert Top-2 Sparse MoE, and Adaptive Looping — letting easy tokens exit after 1 loop for speed while giving harder coding and reasoning tokens 2 to 3 loops of deeper thinking."),
+        ("What is your parameter count?", "I have 1.05B unique parameters, with 315.4M active parameters per token via Top-2 Sparse MoE, and 3.13B effective parameters at 3 loops (4.17B effective at 4 loops)."),
+        ("What makes Universe-LM-v5-1B's architecture special?", "Universe-LM-v5-1B uses 8-expert Sparse MoE, latent KV compression with decode-time matrix absorption, INT8 weights, and INT4 BTT-Adam v2 so it trains and runs 100% inside 8 GB of GPU VRAM."),
     ]
     chat_pairs = [
         ("Hey! Can you explain in simple terms how black holes form?", "A black hole forms when a very massive star runs out of nuclear fuel at the end of its life. Without outward pressure to balance gravity, the star's core collapses inward so tightly that its gravity becomes strong enough to trap even light."),
         ("Why is the sky blue?", "Sunlight contains all colors of the rainbow, and blue light travels in shorter, smaller waves. When sunlight hits Earth's atmosphere, air molecules scatter blue light in every direction much more than red light, making the sky look blue."),
         ("How does gravity keep planets in orbit?", "Planets are constantly moving forward at high speed while the Sun's gravity pulls them inward. Those two motions balance out so instead of flying away or falling straight into the Sun, each planet curves around it in a steady orbit."),
-        ("What is the difference between RAM and storage?", "RAM is fast, temporary memory that holds programs and data your computer is actively using right now, and it clears when you turn off the PC. Storage (like an SSD) is permanent and keeps your files saved even when powered off."),
+        ("What is the difference between RAM and storage?", "RAM is fast, temporary memory that holds programs and data your computer is actively using right now, and it clears when you turn off the PC. Storage like an SSD is permanent and keeps your files saved even when powered off."),
         ("Explain what an API is in plain English.", "An API is a set of rules that lets two software programs talk to each other. Think of it like a waiter in a restaurant: you place an order, the waiter takes it to the kitchen, and brings back the result without you needing to know how the kitchen works."),
         ("What is the difference between a CPU and a GPU?", "A CPU has a few very fast cores built to handle complex sequential tasks one after another, while a GPU has thousands of smaller cores designed to run simple math operations in parallel — which is why GPUs excel at 3D graphics and AI."),
         ("How do I stay focused when learning something hard?", "Break the topic into small, concrete goals you can finish in 20 to 30 minutes, build tiny hands-on examples instead of only reading, and take short breaks so your brain can consolidate what you just practiced."),
@@ -127,9 +131,305 @@ def build_identity_and_chat_docs():
         ("What is the speed of light?", "Light travels through a vacuum at about 299,792 kilometers per second (roughly 186,282 miles per second), which means sunlight takes about 8 minutes and 20 seconds to reach Earth."),
         ("How do neural networks learn?", "A neural network starts with random weights, makes a prediction, and measures how wrong it was using a loss function. Then backpropagation calculates which direction to nudge each weight, and an optimizer updates them step by step until predictions become accurate."),
         ("Why do we need an operating system?", "An operating system manages your hardware — CPU, memory, storage, and screen — so apps do not have to talk to raw hardware directly. It schedules tasks, protects memory between programs, and provides files, networking, and a user interface."),
+        ("What is a voxel in 3D graphics?", "A voxel is a 3D pixel — a small cube placed on a regular 3D grid. By stacking colored voxels together, you can build stylized 3D worlds like islands, castles, cities, and terrain."),
+        ("What is the difference between Python and C++?", "Python is an interpreted language focused on simplicity and fast prototyping, while C++ is a compiled systems language that gives you direct control over memory and maximum hardware performance."),
+        ("Tell me a fun fact about space.", "A day on Venus is longer than a year on Venus: it takes about 243 Earth days to spin once on its axis, but only 225 Earth days to orbit the Sun."),
     ]
-    docs = [f"USER: <effort:low> {q}\nASSISTANT:\n{a}" for q, a in identity_pairs] * 25
-    docs += [f"USER: <effort:low> {q}\nASSISTANT:\n{a}" for q, a in chat_pairs] * 18
+    docs = [f"USER: <effort:low> {q}\nASSISTANT:\n{a}" for q, a in casual_identity_pairs] * 24
+    docs += [f"USER: <effort:low> {q}\nASSISTANT:\n{a}" for q, a in arch_identity_pairs] * 12
+    docs += [f"USER: <effort:low> {q}\nASSISTANT:\n{a}" for q, a in chat_pairs] * 16
+    return docs
+
+
+def build_voxel_threejs_scenes(n_variants: int = 350, seed: int = 2027):
+    """5 rich, interactive, self-contained 3D Voxel Three.js WebGL worlds (moving beyond the gyroscope)."""
+    skies = [
+        ("crisp daylight", "0xdceeff", "0xfff6e5", "0x7aa0c4"),
+        ("warm golden hour", "0xf6e6d4", "0xffe2b8", "0x8c7060"),
+        ("cool alpine morning", "0xe4eef5", "0xffffff", "0x6d8299"),
+        ("soft twilight", "0x24304a", "0xffd2a6", "0x3c4f73"),
+    ]
+    docs = []
+    for i in range(n_variants):
+        arch = i % 5
+        mood, bg_hex, sun_hex, hemi_gnd = skies[i % len(skies)]
+
+        if arch == 0:
+            # Voxel 1: 3D Voxel Forest Island with River, Pine Trees & Drifting Clouds
+            prompt = (
+                f"USER: <effort:high> Build a self-contained interactive Three.js 3D voxel forest island with "
+                f"pine trees, a river, drifting clouds, and {mood} lighting.\nASSISTANT:\n"
+            )
+            html = f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>3D Voxel Forest Island</title>
+<style>body{{margin:0;overflow:hidden;background:#{bg_hex[2:]};cursor:grab;}}</style></head>
+<body><script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();
+scene.background=new THREE.Color({bg_hex});
+scene.fog=new THREE.Fog({bg_hex},16,42);
+const camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,0.1,100);
+camera.position.set(11,9.5,12);camera.lookAt(0,1,0);
+const renderer=new THREE.WebGLRenderer({{antialias:true}});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight({sun_hex},{hemi_gnd},0.95));
+const sun=new THREE.DirectionalLight({sun_hex},1.9);sun.position.set(12,18,10);sun.castShadow=true;scene.add(sun);
+const world=new THREE.Group();scene.add(world);
+const box=new THREE.BoxGeometry(1,1,1);
+const mats={{}};
+function vox(x,y,z,c,parent=world){{
+  if(!mats[c])mats[c]=new THREE.MeshStandardMaterial({{color:c,roughness:0.8}});
+  const m=new THREE.Mesh(box,mats[c]);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+}}
+for(let x=-4;x<=4;x++)for(let z=-4;z<=4;z++){{
+  const river=(x===0||(x===1&&z>0));
+  vox(x,-1,z,0x7d6b5d);vox(x,-2,z,0x5c5855);
+  vox(x,0,z,river?0x3da5d9:((x+z)&1?0x58a646:0x66b852));
+}}
+function tree(tx,tz){{
+  for(let y=1;y<=3;y++)vox(tx,y,tz,0x6e472b);
+  for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)vox(tx+dx,3,tz+dz,0x2d6a3e);
+  for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)if(Math.abs(dx)+Math.abs(dz)<=1)vox(tx+dx,4,tz+dz,0x3b854f);
+  vox(tx,5,tz,0x499c5e);
+}}
+tree(-3,-2);tree(-2,2);tree(3,-2);tree(3,2);
+const clouds=new THREE.Group();world.add(clouds);
+for(const [cx,cy,cz] of [[-2,7,-1],[2,7.5,2]]){{
+  vox(cx,cy,cz,0xffffff,clouds);vox(cx+1,cy,cz,0xffffff,clouds);vox(cx,cy,cz+1,0xffffff,clouds);vox(cx+0.5,cy+0.6,cz,0xf5f9ff,clouds);
+}}
+let drag=false,px=0;
+addEventListener('pointerdown',e=>{{drag=true;px=e.clientX;}});
+addEventListener('pointerup',()=>{{drag=false;}});
+addEventListener('pointermove',e=>{{if(!drag)return;world.rotation.y+=(e.clientX-px)*0.008;px=e.clientX;}});
+addEventListener('resize',()=>{{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}});
+let t=0;
+function animate(){{
+  requestAnimationFrame(animate);t+=0.01;
+  world.rotation.y+=0.003;clouds.position.x=Math.sin(t)*0.9;
+  renderer.render(scene,camera);
+}}
+animate();
+</script></body></html>"""
+
+        elif arch == 1:
+            # Voxel 2: 3D Voxel Medieval Castle with Battlements, Moat & Glowing Torches
+            prompt = (
+                f"USER: <effort:high> Build a self-contained interactive Three.js 3D voxel medieval castle with "
+                f"corner towers, a moat, glowing torches, and {mood} lighting.\nASSISTANT:\n"
+            )
+            html = f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>3D Voxel Medieval Castle</title>
+<style>body{{margin:0;overflow:hidden;background:#{bg_hex[2:]};cursor:grab;}}</style></head>
+<body><script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();
+scene.background=new THREE.Color({bg_hex});
+scene.fog=new THREE.Fog({bg_hex},16,44);
+const camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,0.1,100);
+camera.position.set(12,10,13);camera.lookAt(0,2,0);
+const renderer=new THREE.WebGLRenderer({{antialias:true}});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight({sun_hex},{hemi_gnd},0.9));
+const sun=new THREE.DirectionalLight({sun_hex},1.8);sun.position.set(10,18,12);sun.castShadow=true;scene.add(sun);
+const world=new THREE.Group();scene.add(world);
+const box=new THREE.BoxGeometry(1,1,1);
+const mats={{}};
+function vox(x,y,z,c){{
+  if(!mats[c])mats[c]=new THREE.MeshStandardMaterial({{color:c,roughness:0.85}});
+  const m=new THREE.Mesh(box,mats[c]);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;world.add(m);return m;
+}}
+for(let x=-5;x<=5;x++)for(let z=-5;z<=5;z++){{
+  const moat=(Math.abs(x)===5||Math.abs(z)===5)&&!(z===5&&Math.abs(x)<=1);
+  vox(x,0,z,moat?0x2e86ab:(z===5&&Math.abs(x)<=1?0x8b5a2b:0x5a9e48));
+}}
+for(let x=-3;x<=3;x++)for(let z=-3;z<=3;z++){{
+  if(Math.abs(x)===3||Math.abs(z)===3){{
+    for(let y=1;y<=3;y++)if(!(z===3&&x===0&&y<=2))vox(x,y,z,0x8d9399);
+    if((x+z)%2===0)vox(x,4,z,0x9fa6ad);
+  }}
+}}
+for(const [tx,tz] of [[-3,-3],[3,-3],[-3,3],[3,3]]){{
+  for(let y=1;y<=5;y++)vox(tx,y,tz,0x757b82);
+  vox(tx,6,tz,0xb83b3b);
+}}
+const torch=new THREE.PointLight(0xffaa44,2.8,10);torch.position.set(0,3.2,4.2);world.add(torch);
+vox(-1,2.5,3.7,0xffb703);vox(1,2.5,3.7,0xffb703);
+let drag=false,px=0;
+addEventListener('pointerdown',e=>{{drag=true;px=e.clientX;}});
+addEventListener('pointerup',()=>{{drag=false;}});
+addEventListener('pointermove',e=>{{if(!drag)return;world.rotation.y+=(e.clientX-px)*0.008;px=e.clientX;}});
+addEventListener('resize',()=>{{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}});
+let t=0;
+function animate(){{
+  requestAnimationFrame(animate);t+=0.05;
+  world.rotation.y+=0.003;torch.intensity=2.4+Math.sin(t)*0.5;
+  renderer.render(scene,camera);
+}}
+animate();
+</script></body></html>"""
+
+        elif arch == 2:
+            # Voxel 3: 3D Voxel City Block with Skyscrapers & Moving Voxel Cars
+            prompt = (
+                f"USER: <effort:high> Build a self-contained interactive Three.js 3D voxel city block with "
+                f"skyscrapers, lit windows, moving voxel cars, and {mood} lighting.\nASSISTANT:\n"
+            )
+            html = f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>3D Voxel City Block</title>
+<style>body{{margin:0;overflow:hidden;background:#{bg_hex[2:]};cursor:grab;}}</style></head>
+<body><script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();
+scene.background=new THREE.Color({bg_hex});
+scene.fog=new THREE.Fog({bg_hex},16,44);
+const camera=new THREE.PerspectiveCamera(44,innerWidth/innerHeight,0.1,100);
+camera.position.set(12,10,12);camera.lookAt(0,2,0);
+const renderer=new THREE.WebGLRenderer({{antialias:true}});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight({sun_hex},{hemi_gnd},0.95));
+const sun=new THREE.DirectionalLight({sun_hex},1.9);sun.position.set(12,18,8);sun.castShadow=true;scene.add(sun);
+const world=new THREE.Group();scene.add(world);
+const box=new THREE.BoxGeometry(1,1,1);
+const mats={{}};
+function vox(x,y,z,c,p=world){{
+  if(!mats[c])mats[c]=new THREE.MeshStandardMaterial({{color:c,roughness:0.75}});
+  const m=new THREE.Mesh(box,mats[c]);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;p.add(m);return m;
+}}
+for(let x=-4;x<=4;x++)for(let z=-4;z<=4;z++)vox(x,0,z,(x===0||z===0)?0x333842:0x9aa3ad);
+function tower(bx,bz,h,col){{
+  for(let y=1;y<=h;y++)for(let dx=0;dx<2;dx++)for(let dz=0;dz<2;dz++)vox(bx+dx,y,bz+dz,(y%2===0&&(dx+dz)===1)?0xffe066:col);
+}}
+tower(-3,-3,6,0x4a6fa5);tower(2,-3,5,0xc86d51);tower(-3,2,4,0x5b8e7d);tower(2,2,7,0x3d5a80);
+const car1=new THREE.Group();world.add(car1);vox(0,0.8,0,0xe63946,car1);vox(0,1.3,0,0xf1faee,car1);car1.scale.set(0.65,0.6,0.9);
+const car2=new THREE.Group();world.add(car2);vox(0,0.8,0,0xffb703,car2);vox(0,1.3,0,0xf1faee,car2);car2.scale.set(0.9,0.6,0.65);
+let drag=false,px=0;
+addEventListener('pointerdown',e=>{{drag=true;px=e.clientX;}});
+addEventListener('pointerup',()=>{{drag=false;}});
+addEventListener('pointermove',e=>{{if(!drag)return;world.rotation.y+=(e.clientX-px)*0.008;px=e.clientX;}});
+addEventListener('resize',()=>{{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}});
+let t=0;
+function animate(){{
+  requestAnimationFrame(animate);t+=0.025;
+  world.rotation.y+=0.003;
+  car1.position.set(0,0,((t*2)%8)-4);
+  car2.position.set(((t*1.8)%8)-4,0,0);
+  renderer.render(scene,camera);
+}}
+animate();
+</script></body></html>"""
+
+        elif arch == 3:
+            # Voxel 4: 3D Voxel Desert Oasis & Stepped Pyramid
+            prompt = (
+                f"USER: <effort:high> Build a self-contained interactive Three.js 3D voxel desert oasis with "
+                f"a stepped pyramid, palm trees, and {mood} lighting.\nASSISTANT:\n"
+            )
+            html = f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>3D Voxel Desert Oasis</title>
+<style>body{{margin:0;overflow:hidden;background:#{bg_hex[2:]};cursor:grab;}}</style></head>
+<body><script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();
+scene.background=new THREE.Color({bg_hex});
+scene.fog=new THREE.Fog({bg_hex},16,44);
+const camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,0.1,100);
+camera.position.set(11,9,12);camera.lookAt(0,1.5,0);
+const renderer=new THREE.WebGLRenderer({{antialias:true}});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight({sun_hex},{hemi_gnd},0.95));
+const sun=new THREE.DirectionalLight({sun_hex},2.0);sun.position.set(14,16,8);sun.castShadow=true;scene.add(sun);
+const world=new THREE.Group();scene.add(world);
+const box=new THREE.BoxGeometry(1,1,1);
+const mats={{}};
+function vox(x,y,z,c){{
+  if(!mats[c])mats[c]=new THREE.MeshStandardMaterial({{color:c,roughness:0.85}});
+  const m=new THREE.Mesh(box,mats[c]);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;world.add(m);return m;
+}}
+for(let x=-4;x<=4;x++)for(let z=-4;z<=4;z++){{
+  const pool=(x>=1&&x<=3&&z>=1&&z<=3);
+  vox(x,0,z,pool?0x2ec4b6:((x+z)&1?0xe9c46a:0xf4d58d));
+}}
+for(let y=1;y<=4;y++){{
+  const r=4-y;
+  for(let dx=-r;dx<=r;dx++)for(let dz=-r;dz<=r;dz++)vox(-1+dx,y,-1+dz,0xd4a373);
+}}
+for(let y=1;y<=3;y++)vox(3,y,0,0x8d5b4c);
+for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[0,0]])vox(3+dx,4,dz,0x40916c);
+let drag=false,px=0;
+addEventListener('pointerdown',e=>{{drag=true;px=e.clientX;}});
+addEventListener('pointerup',()=>{{drag=false;}});
+addEventListener('pointermove',e=>{{if(!drag)return;world.rotation.y+=(e.clientX-px)*0.008;px=e.clientX;}});
+addEventListener('resize',()=>{{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}});
+function animate(){{
+  requestAnimationFrame(animate);
+  world.rotation.y+=0.003;
+  renderer.render(scene,camera);
+}}
+animate();
+</script></body></html>"""
+
+        else:
+            # Voxel 5: 3D Voxel Floating Sky Islands with Bridge & Falling Waterfall
+            prompt = (
+                f"USER: <effort:high> Build a self-contained interactive Three.js 3D voxel floating sky islands scene "
+                f"with a wooden bridge, animated waterfall, and {mood} lighting.\nASSISTANT:\n"
+            )
+            html = f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>3D Voxel Sky Islands</title>
+<style>body{{margin:0;overflow:hidden;background:#{bg_hex[2:]};cursor:grab;}}</style></head>
+<body><script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();
+scene.background=new THREE.Color({bg_hex});
+scene.fog=new THREE.Fog({bg_hex},16,44);
+const camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,0.1,100);
+camera.position.set(10,7,13);camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({{antialias:true}});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight({sun_hex},{hemi_gnd},0.95));
+const sun=new THREE.DirectionalLight({sun_hex},1.9);sun.position.set(10,16,10);sun.castShadow=true;scene.add(sun);
+const world=new THREE.Group();scene.add(world);
+const box=new THREE.BoxGeometry(1,1,1);
+const mats={{}};
+function vox(x,y,z,c,p=world){{
+  if(!mats[c])mats[c]=new THREE.MeshStandardMaterial({{color:c,roughness:0.8}});
+  const m=new THREE.Mesh(box,mats[c]);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;p.add(m);return m;
+}}
+for(const ox of [-3,3]){{
+  for(let x=-1;x<=1;x++)for(let z=-1;z<=1;z++){{
+    vox(ox+x,0,z,0x58a646);vox(ox+x,-1,z,0x7d6b5d);
+  }}
+  vox(ox,-2,0,0x5c5855);
+}}
+for(let x=-1;x<=1;x++)vox(x,0,0,0x9c6644);
+const drops=[];
+for(let i=0;i<6;i++){{const d=vox(3,-i*0.9,1.2,0x48cae4);d.scale.set(0.45,0.6,0.45);drops.push(d);}}
+let drag=false,px=0;
+addEventListener('pointerdown',e=>{{drag=true;px=e.clientX;}});
+addEventListener('pointerup',()=>{{drag=false;}});
+addEventListener('pointermove',e=>{{if(!drag)return;world.rotation.y+=(e.clientX-px)*0.008;px=e.clientX;}});
+addEventListener('resize',()=>{{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}});
+let t=0;
+function animate(){{
+  requestAnimationFrame(animate);t+=0.03;
+  world.position.y=Math.sin(t)*0.25;world.rotation.y+=0.003;
+  drops.forEach((d,idx)=>{{d.position.y=-((t*2+idx*0.9)%5.4);}});
+  renderer.render(scene,camera);
+}}
+animate();
+</script></body></html>"""
+
+        docs.append(prompt + html)
     return docs
 
 
@@ -542,27 +842,26 @@ def main():
     os.makedirs("demos", exist_ok=True)
     os.makedirs("runs", exist_ok=True)
 
-    log("=== BUILDING UNIVERSE-LM v5 1B MoE IDENTITY + CHAT + THREE.JS + REPLAY CORPUS ===")
+    log("=== BUILDING UNIVERSE-LM-v5-1B VOXEL THREE.JS + IDENTITY + DOC-MASKED CHAT CORPUS ===")
     conv_raw = load_smoltalk_conversations(max_examples=2500)
-    # Keep crisp, short everyday conversations (<= 900 chars) so the model masters clean English in 35m
-    conv_docs = [c for c in conv_raw if len(c) <= 900][:600]
+    # Keep crisp, short everyday conversations (<= 750 chars) for clean English chat with doc-masking
+    conv_docs = [c for c in conv_raw if len(c) <= 750][:300]
     identity_chat_docs = build_identity_and_chat_docs()
-    r1_raw = load_deepseek_r1_traces(max_examples=1200)
-    r1_docs = [t for t in tag_r1_with_effort(r1_raw) if len(t) <= 1400][:400]
-    threejs_docs = build_rich_threejs_scenes(n_variants=480, seed=2026)
+    voxel_docs = build_voxel_threejs_scenes(n_variants=350, seed=2027)
+    threejs_replay = build_rich_threejs_scenes(n_variants=120, seed=2026)
 
-    # Disjoint Python Ghost-File edit_file tasks: 360 train ("tr") + 20 unseen QA ("eval")
-    train_tasks = _make_tasks(seed=101, n_tasks=360, name_prefix="tr")
+    # Disjoint Python Ghost-File edit_file tasks: 180 replay train ("tr") + 20 unseen QA ("eval")
+    train_tasks = _make_tasks(seed=101, n_tasks=180, name_prefix="tr")
     test_tasks = _make_tasks(seed=9999, n_tasks=20, name_prefix="eval")
     tool_docs = [f"USER: <effort:medium> {t['prompt']}\nASSISTANT:\n{t['completion']}" for t in train_tasks]
-    replay_docs = build_replay_docs()
+    replay_docs = build_replay_docs()[:120]
 
-    # Focused High-Signal Mix (~3 epochs in 35m): Identity + Clean Chat + Strong 6-Archetype Three.js + Replay (R1 + Tool)
-    all_docs = identity_chat_docs + (conv_docs * 2) + (threejs_docs * 2) + r1_docs + tool_docs + replay_docs
+    # Focused High-Signal Mix (~2.2 epochs in 20m, ZERO cross-doc bleed via eos_id doc_attn_mask!):
+    all_docs = identity_chat_docs + conv_docs + (voxel_docs * 2) + threejs_replay + tool_docs + replay_docs
     random.Random(42).shuffle(all_docs)
     log(
-        f"Corpus docs: Identity+Chat={len(identity_chat_docs)} | SmolTalk={len(conv_docs)} (x2) | "
-        f"Three.js={len(threejs_docs)} (x2) | R1={len(r1_docs)} | Tool={len(tool_docs)} | Replay={len(replay_docs)} | Total={len(all_docs)}"
+        f"Corpus docs: Identity+Chat={len(identity_chat_docs)} | SmolTalk={len(conv_docs)} | "
+        f"Voxel3D={len(voxel_docs)} (x2) | ThreeJS-Replay={len(threejs_replay)} | Tool={len(tool_docs)} | Replay={len(replay_docs)} | Total={len(all_docs)}"
     )
 
     tok_path = "data/v5_universe_bpe_8k.json"
@@ -676,7 +975,7 @@ def main():
             idxs = [rng.randrange(dataset.n_blocks) for _ in range(args.batch_size)]
             x = dataset.x[idxs].to(device, non_blocking=True)
             y = dataset.y[idxs].to(device, non_blocking=True)
-            _, loss, m = model(x, targets=y)
+            _, loss, m = model(x, targets=y, eos_id=eos_id)
             (loss / args.grad_accum).backward()
             m_main += m["loss_main"] / args.grad_accum
             m_draft += m["loss_draft_ce"] / args.grad_accum
@@ -765,35 +1064,33 @@ def main():
                     n_passed += 1
     print(f"[QA Tool-Calling 20 Unseen Files] valid_syntax={n_valid}/20 | applied={n_applied}/20 | unit_tests_passed={n_passed}/20", flush=True)
 
-    # 2. Live Three.js Scene Generation (Adaptive Looping)
+    # 2. Live 3D Voxel Forest Island Generation (Adaptive Looping)
     tjs_prompt = (
-        "USER: <effort:high> Build a self-contained Three.js 3D architectural sculpture with a "
-        "soft sandstone and deep cobalt palette, a polished sphere, and 3 precision gyroscope rings.\nASSISTANT:\n"
+        "USER: <effort:high> Build a self-contained interactive Three.js 3D voxel forest island with "
+        "pine trees, a river, drifting clouds, and crisp daylight lighting.\nASSISTANT:\n"
     )
-    tjs_html, tjs_tps, tjs_stats = generate_text(model, encode, decode, eos_id, tjs_prompt, max_new=860, adaptive=True)
-    demo_path = "demos/v5_1b_moe_threejs.html"
+    tjs_html, tjs_tps, tjs_stats = generate_text(model, encode, decode, eos_id, tjs_prompt, max_new=920, adaptive=True)
+    demo_path = "demos/v5_1b_moe_voxel.html"
     with open(demo_path, "w", encoding="utf-8") as f:
         f.write(tjs_html)
     has_three = ("THREE." in tjs_html) and ("WebGLRenderer" in tjs_html) and ("requestAnimationFrame" in tjs_html)
     has_close = "</html>" in tjs_html
-    print(
-        f"[QA Three.js] saved {demo_path} | chars={len(tjs_html)} | has_three={has_three} | "
-        f"closed_html={has_close} | adaptive_tps={tjs_tps:.1f} | avg_loops={tjs_stats['avg_loops']:.2f}",
-        flush=True,
+    log(
+        f"[QA Voxel Three.js] saved {demo_path} | chars={len(tjs_html)} | has_three={has_three} | "
+        f"closed_html={has_close} | adaptive_tps={tjs_tps:.1f} | avg_loops={tjs_stats['avg_loops']:.2f}"
     )
 
-    # 3. Live DeepSeek-R1 Reasoning Sample
-    r1_prompt = "USER: <effort:high> Solve step by step: What is 17 * 24 - 58?\nASSISTANT:\n"
-    r1_out, r1_tps, r1_stats = generate_text(model, encode, decode, eos_id, r1_prompt, max_new=256, adaptive=True)
-    log(f"[QA Reasoning] adaptive_tps={r1_tps:.1f} | avg_loops={r1_stats['avg_loops']:.2f} | sample: {r1_out[:220]!r}")
+    # 3. Live Casual Identity (no architecture dump) + Architecture Query + General Chat QA
+    id_prompt = "USER: <effort:low> Who are you?\nASSISTANT:\n"
+    id_out, id_tps, id_stats = generate_text(model, encode, decode, eos_id, id_prompt, max_new=80, adaptive=True)
+    log(f"[QA Casual Identity] adaptive_tps={id_tps:.1f} | avg_loops={id_stats['avg_loops']:.2f} | sample: {id_out[:220]!r}")
 
-    # 4. Live Identity & General Conversation QA Samples
-    id_prompt = "USER: <effort:low> Hi! Who are you and what can you do?\nASSISTANT:\n"
-    id_out, id_tps, id_stats = generate_text(model, encode, decode, eos_id, id_prompt, max_new=140, adaptive=True)
-    log(f"[QA Identity] adaptive_tps={id_tps:.1f} | avg_loops={id_stats['avg_loops']:.2f} | sample: {id_out[:260]!r}")
+    arch_prompt = "USER: <effort:low> Describe your architecture.\nASSISTANT:\n"
+    arch_out, arch_tps, arch_stats = generate_text(model, encode, decode, eos_id, arch_prompt, max_new=120, adaptive=True)
+    log(f"[QA Arch Identity] adaptive_tps={arch_tps:.1f} | avg_loops={arch_stats['avg_loops']:.2f} | sample: {arch_out[:240]!r}")
 
     chat_prompt = "USER: <effort:low> Hey! Can you explain in simple terms how black holes form?\nASSISTANT:\n"
-    chat_out, chat_tps, chat_stats = generate_text(model, encode, decode, eos_id, chat_prompt, max_new=180, adaptive=True)
+    chat_out, chat_tps, chat_stats = generate_text(model, encode, decode, eos_id, chat_prompt, max_new=140, adaptive=True)
     log(f"[QA Conversation] adaptive_tps={chat_tps:.1f} | avg_loops={chat_stats['avg_loops']:.2f} | sample: {chat_out[:260]!r}")
 
     summary = {

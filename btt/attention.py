@@ -257,6 +257,7 @@ class Attention(nn.Module):
         commit_base: bool = False,
         commit_deep: bool = False,
         mirror_base_to_deep: bool = False,
+        attn_mask: Optional[torch.Tensor] = None,
     ) -> torch.Tensor:
         B, T, _ = x.shape
         H = self.n_heads
@@ -355,8 +356,12 @@ class Attention(nn.Module):
         k_full = torch.cat([k_nope, k_rope_exp], dim=-1)  # (B, H, S, d_nope+d_rope)
 
         if start_pos == 0 and S == T:
-            # Pure causal full-sequence FlashAttention / SDPA (zero custom mask!)
-            out = F.scaled_dot_product_attention(q_full, k_full, v, is_causal=True)
+            if attn_mask is not None:
+                # Document-boundary causal mask (prevents cross-doc attention in packed sequences)
+                out = F.scaled_dot_product_attention(q_full, k_full, v, attn_mask=attn_mask, is_causal=False)
+            else:
+                # Pure causal full-sequence FlashAttention / SDPA (zero custom mask!)
+                out = F.scaled_dot_product_attention(q_full, k_full, v, is_causal=True)
         else:
             # Multi-token continuation / speculative verify chunk: causal relative to start_pos
             q_pos = torch.arange(start_pos, start_pos + T, device=device)
@@ -457,6 +462,7 @@ class UniverseV5Block(nn.Module):
         commit_base: bool = False,
         commit_deep: bool = False,
         mirror_base_to_deep: bool = False,
+        attn_mask: Optional[torch.Tensor] = None,
     ) -> Tuple[torch.Tensor, torch.Tensor]:
         x = x + self.attn(
             self.attn_norm(x),
@@ -470,6 +476,7 @@ class UniverseV5Block(nn.Module):
             commit_base=commit_base,
             commit_deep=commit_deep,
             mirror_base_to_deep=mirror_base_to_deep,
+            attn_mask=attn_mask,
         )
         if self.is_moe:
             ffn_out, aux_loss = self.ffn(self.ffn_norm(x))
@@ -639,6 +646,7 @@ class UniverseV5Model(nn.Module):
         layer_idx: int,
         loop_idx: int,
         x: torch.Tensor,
+        attn_mask: Optional[torch.Tensor],
         *lat_in: torch.Tensor,
     ):
         """Pure-functional single-layer pass for per-layer gradient checkpointing."""
@@ -662,6 +670,7 @@ class UniverseV5Model(nn.Module):
             commit_base=False,
             commit_deep=False,
             mirror_base_to_deep=False,
+            attn_mask=attn_mask,
         )
         if loop_idx == 0:
             return x, b_slot[0], b_slot[1], aux_loss
@@ -724,6 +733,7 @@ class UniverseV5Model(nn.Module):
         reasoning_effort: Optional[str] = None,
         return_draft: bool = False,
         commit_cache: bool = True,
+        eos_id: Optional[int] = None,
     ):
         if reasoning_effort is not None:
             if reasoning_effort not in REASONING_EFFORT_LOOPS:
@@ -732,6 +742,18 @@ class UniverseV5Model(nn.Module):
         else:
             loops = n_loops if n_loops is not None else self.cfg.n_loops
         start_pos = cache.seq_len if cache is not None else 0
+
+        # Optional document-boundary causal mask for sequence-packed training
+        doc_attn_mask: Optional[torch.Tensor] = None
+        if eos_id is not None and cache is None:
+            T_seq = idx.shape[1]
+            is_eos = (idx == eos_id)
+            doc_id = torch.zeros_like(idx)
+            doc_id[:, 1:] = is_eos[:, :-1].cumsum(dim=1)
+            causal = torch.ones((T_seq, T_seq), device=idx.device, dtype=torch.bool).tril()
+            doc_attn_mask = (doc_id.unsqueeze(2) == doc_id.unsqueeze(1)).unsqueeze(1) & causal
+            if targets is not None:
+                targets = targets.masked_fill(is_eos, -100)
 
         x0 = self.tok_emb(idx)
         x = x0
@@ -762,12 +784,12 @@ class UniverseV5Model(nn.Module):
 
                     if use_ckpt:
                         x, out_c, out_r, l_aux = checkpoint(
-                            lambda cur_x, *lf, li=i, lk=k: self._run_layer_pure(li, lk, cur_x, *lf),
+                            lambda cur_x, *lf, li=i, lk=k: self._run_layer_pure(li, lk, cur_x, doc_attn_mask, *lf),
                             x, *in_lat,
                             use_reentrant=False,
                         )
                     else:
-                        x, out_c, out_r, l_aux = self._run_layer_pure(i, k, x, *in_lat)
+                        x, out_c, out_r, l_aux = self._run_layer_pure(i, k, x, doc_attn_mask, *in_lat)
 
                     total_aux_loss = total_aux_loss + l_aux
                     if k == 0:
