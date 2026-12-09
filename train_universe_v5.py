@@ -31,7 +31,8 @@ from train_v3_multicap import load_deepseek_r1_traces
 
 def log(msg: str):
     ts = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    print(f"[{ts}] {msg}", flush=True)
+    safe = msg.encode("ascii", "replace").decode("ascii")
+    print(f"[{ts}] {safe}", flush=True)
 
 
 def load_smoltalk_conversations(max_examples: int = 2500, max_chars: int = 2200):
@@ -94,11 +95,49 @@ def load_smoltalk_conversations(max_examples: int = 2500, max_chars: int = 2200)
     return conv_docs
 
 
+def build_identity_and_chat_docs():
+    """High-signal identity (Universe-LM-v5-1B) + crisp everyday English conversation pairs."""
+    identity_pairs = [
+        ("Who are you?", "I am Universe-LM-v5-1B, an AI assistant built by Talmeez Ahmad. I use a custom 1.05B Sparse Mixture-of-Experts architecture with Compressed Latent Attention and Adaptive Looping."),
+        ("What is your name?", "My name is Universe-LM-v5-1B. I was created by Talmeez Ahmad to deliver strong reasoning, coding, and 3D Three.js generation while running 100% inside an 8 GB GPU."),
+        ("Hi! Who are you and what can you do?", "Hello! I'm Universe-LM-v5-1B, built by Talmeez Ahmad. I can chat with you, explain technical and science topics clearly, write Python code and tool edits, and build complete interactive Three.js 3D WebGL scenes."),
+        ("Hello!", "Hello! I'm Universe-LM-v5-1B. How can I help you today?"),
+        ("Hey there, how are you doing?", "Hey! I'm doing great, thanks for asking. I'm Universe-LM-v5-1B — what are we working on today?"),
+        ("Who created you?", "I was created by Talmeez Ahmad as part of the Universe-LM project."),
+        ("What model are you?", "I am Universe-LM-v5-1B, a 1.05B unique-parameter (315.4M active per token, 3.13B effective at 3 loops) Sparse MoE Looped Transformer with full T x T Compressed Latent Attention."),
+        ("Tell me about yourself.", "I'm Universe-LM-v5-1B, an open-source AI model designed by Talmeez Ahmad. Instead of relying on massive server clusters, my architecture uses 8-expert Sparse MoE, latent KV compression, and adaptive looping so I can train and run completely inside 8 GB of GPU VRAM."),
+        ("Are you ChatGPT or Claude?", "No, I am Universe-LM-v5-1B, a custom open-source model built from scratch by Talmeez Ahmad."),
+        ("What makes Universe-LM-v5-1B special?", "Universe-LM-v5-1B combines full T x T Compressed Latent Attention, 8-expert Top-2 Sparse MoE, and Adaptive Looping — letting easy tokens exit after 1 loop for speed while giving harder coding and reasoning tokens 2 to 3 loops of deeper thinking."),
+        ("Can you help me build a 3D scene?", "Yes! As Universe-LM-v5-1B, building self-contained Three.js 3D WebGL scenes is one of my specialties. Tell me what scene, lighting, or palette you want and I will write the complete HTML file."),
+        ("What is your parameter count?", "I have 1.05B unique parameters, with 315.4M active parameters per token via Top-2 Sparse MoE, and 3.13B effective parameters at 3 loops (or 4.17B effective at 4 loops)."),
+        ("Good morning!", "Good morning! I'm Universe-LM-v5-1B. Ready to build something cool or answer any questions you have."),
+        ("Thanks for your help!", "You're welcome! Let me know anytime if you need more help with code, Three.js, or anything else."),
+        ("Introduce yourself in one sentence.", "I am Universe-LM-v5-1B, a fast, memory-efficient 1.05B Sparse MoE Looped Transformer created by Talmeez Ahmad."),
+    ]
+    chat_pairs = [
+        ("Hey! Can you explain in simple terms how black holes form?", "A black hole forms when a very massive star runs out of nuclear fuel at the end of its life. Without outward pressure to balance gravity, the star's core collapses inward so tightly that its gravity becomes strong enough to trap even light."),
+        ("Why is the sky blue?", "Sunlight contains all colors of the rainbow, and blue light travels in shorter, smaller waves. When sunlight hits Earth's atmosphere, air molecules scatter blue light in every direction much more than red light, making the sky look blue."),
+        ("How does gravity keep planets in orbit?", "Planets are constantly moving forward at high speed while the Sun's gravity pulls them inward. Those two motions balance out so instead of flying away or falling straight into the Sun, each planet curves around it in a steady orbit."),
+        ("What is the difference between RAM and storage?", "RAM is fast, temporary memory that holds programs and data your computer is actively using right now, and it clears when you turn off the PC. Storage (like an SSD) is permanent and keeps your files saved even when powered off."),
+        ("Explain what an API is in plain English.", "An API is a set of rules that lets two software programs talk to each other. Think of it like a waiter in a restaurant: you place an order, the waiter takes it to the kitchen, and brings back the result without you needing to know how the kitchen works."),
+        ("What is the difference between a CPU and a GPU?", "A CPU has a few very fast cores built to handle complex sequential tasks one after another, while a GPU has thousands of smaller cores designed to run simple math operations in parallel — which is why GPUs excel at 3D graphics and AI."),
+        ("How do I stay focused when learning something hard?", "Break the topic into small, concrete goals you can finish in 20 to 30 minutes, build tiny hands-on examples instead of only reading, and take short breaks so your brain can consolidate what you just practiced."),
+        ("Can you give me three quick tips for writing cleaner code?", "1. Use clear, descriptive names for variables and functions. 2. Keep functions small so each one does a single job well. 3. Handle edge cases early and test your changes right away."),
+        ("What is WebGL?", "WebGL is a browser API that lets JavaScript talk directly to your GPU to render hardware-accelerated 2D and 3D graphics inside an HTML canvas, without needing any plugins. Libraries like Three.js build on top of WebGL to make 3D scenes much easier to write."),
+        ("What is the speed of light?", "Light travels through a vacuum at about 299,792 kilometers per second (roughly 186,282 miles per second), which means sunlight takes about 8 minutes and 20 seconds to reach Earth."),
+        ("How do neural networks learn?", "A neural network starts with random weights, makes a prediction, and measures how wrong it was using a loss function. Then backpropagation calculates which direction to nudge each weight, and an optimizer updates them step by step until predictions become accurate."),
+        ("Why do we need an operating system?", "An operating system manages your hardware — CPU, memory, storage, and screen — so apps do not have to talk to raw hardware directly. It schedules tasks, protects memory between programs, and provides files, networking, and a user interface."),
+    ]
+    docs = [f"USER: <effort:low> {q}\nASSISTANT:\n{a}" for q, a in identity_pairs] * 25
+    docs += [f"USER: <effort:low> {q}\nASSISTANT:\n{a}" for q, a in chat_pairs] * 18
+    return docs
+
+
 # ---------------------------------------------------------------------------
-# 1. High-Craft, Self-Contained Three.js 3D WebGL Corpus (4 Distinct Archetypes)
+# 1. High-Craft, Self-Contained Three.js 3D WebGL Corpus (6 Distinct Archetypes)
 # ---------------------------------------------------------------------------
 
-def build_rich_threejs_scenes(n_variants: int = 400, seed: int = 2026):
+def build_rich_threejs_scenes(n_variants: int = 480, seed: int = 2026):
     rng = random.Random(seed)
     palettes = [
         ("warm alabaster and brushed bronze", "0xf5f1ea", "0x262626", "0xb8894a", "0xfff9ef"),
@@ -114,12 +153,13 @@ def build_rich_threejs_scenes(n_variants: int = 400, seed: int = 2026):
         ("ceramic pedestal", "new THREE.CylinderGeometry(0.65, 0.85, 1.5, 64)"),
         ("crystal octahedron", "new THREE.OctahedronGeometry(1.1, 0)"),
     ]
+    clean_speeds = [0.006, 0.008, 0.010, 0.012]
 
     docs = []
     for i in range(n_variants):
-        archetype = i % 4
+        archetype = i % 6
         pname, bg_hex, pri_hex, acc_hex, key_hex = palettes[i % len(palettes)]
-        spd = round(rng.uniform(0.005, 0.011), 4)
+        spd = clean_speeds[i % len(clean_speeds)]
 
         if archetype == 0:
             # Archetype 1: Museum Architectural Gyroscope Sculpture
@@ -263,7 +303,7 @@ function animate(){{
 animate();
 </script></body></html>"""
 
-        else:
+        elif archetype == 3:
             # Archetype 4: Floating Geometric Island & Crystal Shards
             prompt = (
                 f"USER: <effort:high> Build a self-contained Three.js 3D floating geometric island with orbiting "
@@ -304,6 +344,99 @@ function animate(){{
   requestAnimationFrame(animate);t+={spd};
   island.position.y=Math.sin(t*1.6)*0.18;island.rotation.y=t*0.4;
   for(const s of shards){{s.m.position.set(Math.cos(t*1.2+s.a)*s.r,s.y+Math.sin(t*2+s.a)*0.2,Math.sin(t*1.2+s.a)*s.r);s.m.rotation.y+=0.02;}}
+  renderer.render(scene,camera);
+}}
+animate();
+</script></body></html>"""
+
+        elif archetype == 4:
+            # Archetype 5: Interactive Sculptural Orrery with Drag-to-Orbit
+            prompt = (
+                f"USER: <effort:high> Build a self-contained interactive Three.js 3D architectural orrery with "
+                f"mouse drag rotation and a {pname} palette.\nASSISTANT:\n"
+            )
+            html = f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Interactive Architectural Orrery</title>
+<style>body{{margin:0;overflow:hidden;background:#{bg_hex[2:]};cursor:grab;}}</style></head>
+<body><script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();
+scene.background=new THREE.Color({bg_hex});
+scene.fog=new THREE.Fog({bg_hex},12,30);
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,0.1,100);
+camera.position.set(0,3.2,7.2);camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({{antialias:true}});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight({key_hex},0x55524d,1.0));
+const key=new THREE.DirectionalLight({key_hex},2.2);key.position.set(6,10,6);key.castShadow=true;scene.add(key);
+const root=new THREE.Group();scene.add(root);
+const sun=new THREE.Mesh(new THREE.SphereGeometry(0.75,48,48),new THREE.MeshStandardMaterial({{color:{acc_hex},metalness:0.6,roughness:0.2}}));
+sun.castShadow=true;root.add(sun);
+const pMat=new THREE.MeshStandardMaterial({{color:{pri_hex},metalness:0.35,roughness:0.3}});
+const rMat=new THREE.MeshStandardMaterial({{color:{acc_hex},metalness:0.8,roughness:0.25}});
+const orbits=[];
+for(let i=0;i<3;i++){{
+  const rad=1.6+i*0.95;
+  const track=new THREE.Mesh(new THREE.TorusGeometry(rad,0.014,16,120),rMat);
+  track.rotation.x=Math.PI/2;root.add(track);
+  const arm=new THREE.Group();root.add(arm);
+  const body=new THREE.Mesh(new THREE.SphereGeometry(0.18+i*0.05,32,32),pMat);
+  body.position.x=rad;body.castShadow=true;arm.add(body);
+  orbits.push({{arm,speed:0.015/(i+1)}});
+}}
+let drag=false,px=0,py=0;
+addEventListener('pointerdown',e=>{{drag=true;px=e.clientX;py=e.clientY;}});
+addEventListener('pointerup',()=>{{drag=false;}});
+addEventListener('pointermove',e=>{{if(!drag)return;root.rotation.y+=(e.clientX-px)*0.008;root.rotation.x+=(e.clientY-py)*0.006;px=e.clientX;py=e.clientY;}});
+addEventListener('resize',()=>{{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}});
+function animate(){{
+  requestAnimationFrame(animate);
+  sun.rotation.y+={spd};
+  for(const o of orbits)o.arm.rotation.y+=o.speed;
+  renderer.render(scene,camera);
+}}
+animate();
+</script></body></html>"""
+
+        else:
+            # Archetype 6: Procedural Animated Wave Terrain Sculpture
+            prompt = (
+                f"USER: <effort:high> Build a self-contained Three.js 3D animated wave terrain sculpture "
+                f"with smooth lighting in a {pname} palette.\nASSISTANT:\n"
+            )
+            html = f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Kinetic Wave Terrain</title>
+<style>body{{margin:0;overflow:hidden;background:#{bg_hex[2:]};}}</style></head>
+<body><script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();
+scene.background=new THREE.Color({bg_hex});
+scene.fog=new THREE.Fog({bg_hex},10,28);
+const camera=new THREE.PerspectiveCamera(44,innerWidth/innerHeight,0.1,100);
+camera.position.set(0,4.6,7.4);camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({{antialias:true}});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+renderer.toneMapping=THREE.ACESFilmicToneMapping;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight({key_hex},0x55524d,1.0));
+const key=new THREE.DirectionalLight({key_hex},2.0);key.position.set(5,9,6);scene.add(key);
+const geo=new THREE.PlaneGeometry(10,10,48,48);
+geo.rotateX(-Math.PI/2);
+const mat=new THREE.MeshStandardMaterial({{color:{pri_hex},metalness:0.35,roughness:0.3,wireframe:false,flatShading:true}});
+const mesh=new THREE.Mesh(geo,mat);scene.add(mesh);
+const wire=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({{color:{acc_hex},wireframe:true,transparent:true,opacity:0.35}}));
+wire.position.y=0.01;scene.add(wire);
+addEventListener('resize',()=>{{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}});
+let t=0;
+function animate(){{
+  requestAnimationFrame(animate);t+={round(spd*3.0,3)};
+  const pos=geo.attributes.position;
+  for(let i=0;i<pos.count;i++){{
+    const x=pos.getX(i),z=pos.getZ(i);
+    pos.setY(i,Math.sin(x*0.7+t)*0.45+Math.cos(z*0.7-t*0.8)*0.35);
+  }}
+  pos.needsUpdate=true;geo.computeVertexNormals();
   renderer.render(scene,camera);
 }}
 animate();
@@ -409,11 +542,14 @@ def main():
     os.makedirs("demos", exist_ok=True)
     os.makedirs("runs", exist_ok=True)
 
-    log("=== BUILDING UNIVERSE-LM v5 1B MoE MULTI-CAPABILITY + CONVERSATION CORPUS ===")
-    conv_docs = load_smoltalk_conversations(max_examples=2500)
-    r1_raw = load_deepseek_r1_traces(max_examples=2500)
-    r1_docs = tag_r1_with_effort(r1_raw)
-    threejs_docs = build_rich_threejs_scenes(n_variants=400, seed=2026)
+    log("=== BUILDING UNIVERSE-LM v5 1B MoE IDENTITY + CHAT + THREE.JS + REPLAY CORPUS ===")
+    conv_raw = load_smoltalk_conversations(max_examples=2500)
+    # Keep crisp, short everyday conversations (<= 900 chars) so the model masters clean English in 35m
+    conv_docs = [c for c in conv_raw if len(c) <= 900][:600]
+    identity_chat_docs = build_identity_and_chat_docs()
+    r1_raw = load_deepseek_r1_traces(max_examples=1200)
+    r1_docs = [t for t in tag_r1_with_effort(r1_raw) if len(t) <= 1400][:400]
+    threejs_docs = build_rich_threejs_scenes(n_variants=480, seed=2026)
 
     # Disjoint Python Ghost-File edit_file tasks: 360 train ("tr") + 20 unseen QA ("eval")
     train_tasks = _make_tasks(seed=101, n_tasks=360, name_prefix="tr")
@@ -421,12 +557,12 @@ def main():
     tool_docs = [f"USER: <effort:medium> {t['prompt']}\nASSISTANT:\n{t['completion']}" for t in train_tasks]
     replay_docs = build_replay_docs()
 
-    # Balanced Replay Mix: ~45% general conversation + ~25% R1 reasoning + ~15% Three.js + ~15% tool/replay
-    all_docs = conv_docs + r1_docs + (threejs_docs * 2) + (tool_docs * 2) + replay_docs
+    # Focused High-Signal Mix (~3 epochs in 35m): Identity + Clean Chat + Strong 6-Archetype Three.js + Replay (R1 + Tool)
+    all_docs = identity_chat_docs + (conv_docs * 2) + (threejs_docs * 2) + r1_docs + tool_docs + replay_docs
     random.Random(42).shuffle(all_docs)
     log(
-        f"Corpus docs: Chat={len(conv_docs)} | R1={len(r1_docs)} | Three.js={len(threejs_docs)} (x2) | "
-        f"Tool={len(tool_docs)} (x2) | Replay={len(replay_docs)} | Total={len(all_docs)}"
+        f"Corpus docs: Identity+Chat={len(identity_chat_docs)} | SmolTalk={len(conv_docs)} (x2) | "
+        f"Three.js={len(threejs_docs)} (x2) | R1={len(r1_docs)} | Tool={len(tool_docs)} | Replay={len(replay_docs)} | Total={len(all_docs)}"
     )
 
     tok_path = "data/v5_universe_bpe_8k.json"
@@ -651,7 +787,11 @@ def main():
     r1_out, r1_tps, r1_stats = generate_text(model, encode, decode, eos_id, r1_prompt, max_new=256, adaptive=True)
     log(f"[QA Reasoning] adaptive_tps={r1_tps:.1f} | avg_loops={r1_stats['avg_loops']:.2f} | sample: {r1_out[:220]!r}")
 
-    # 4. Live General Conversation QA Sample
+    # 4. Live Identity & General Conversation QA Samples
+    id_prompt = "USER: <effort:low> Hi! Who are you and what can you do?\nASSISTANT:\n"
+    id_out, id_tps, id_stats = generate_text(model, encode, decode, eos_id, id_prompt, max_new=140, adaptive=True)
+    log(f"[QA Identity] adaptive_tps={id_tps:.1f} | avg_loops={id_stats['avg_loops']:.2f} | sample: {id_out[:260]!r}")
+
     chat_prompt = "USER: <effort:low> Hey! Can you explain in simple terms how black holes form?\nASSISTANT:\n"
     chat_out, chat_tps, chat_stats = generate_text(model, encode, decode, eos_id, chat_prompt, max_new=180, adaptive=True)
     log(f"[QA Conversation] adaptive_tps={chat_tps:.1f} | avg_loops={chat_stats['avg_loops']:.2f} | sample: {chat_out[:260]!r}")

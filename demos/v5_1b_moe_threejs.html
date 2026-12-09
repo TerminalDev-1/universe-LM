@@ -19,9 +19,9 @@ const key=new THREE.DirectionalLight(0xfff9ef,2.2);key.position.set(5,8,6);key.c
 const rim=new THREE.DirectionalLight(0xb8894a,0.9);rim.position.set(-6,2,-5);scene.add(rim);
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,30),new THREE.ShadowMaterial({opacity:0.15}));
 floor.rotation.x=-Math.PI/2;floor.position.y=-2.2;floor.receiveShadow=true;scene.add(floor);
-const core=new THREE.Mesh(new THREE.SphereGeometry(0.95, 64, 64),new THREE.MeshStandardMaterial({color:0xba5536,metalness:0.25,roughness:0.25}));
+const core=new THREE.Mesh(new THREE.SphereGeometry(0.95, 64, 64),new THREE.MeshStandardMaterial({color:0x262626,metalness:0.25,roughness:0.25}));
 core.castShadow=true;scene.add(core);
-const rMat=new THREE.MeshStandardMaterial({color:0x2c3e50,metalness:0.82,roughness:0.2});
+const rMat=new THREE.MeshStandardMaterial({color:0xb8894a,metalness:0.82,roughness:0.2});
 const r1=new THREE.Mesh(new THREE.TorusGeometry(1.55,0.038,32,160),rMat);
 const r2=new THREE.Mesh(new THREE.TorusGeometry(1.92,0.032,32,160),rMat);
 const r3=new THREE.Mesh(new THREE.TorusGeometry(2.28,0.026,32,160),rMat);
@@ -31,7 +31,7 @@ scene.add(r1,r2,r3);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 function animate(){
   requestAnimationFrame(animate);
-  core.rotation.y+=0.secutive;r1.rotation.y+=0.0117;r2.rotation.x-=0.0117;r3.rotation.z+=0.0074;
+  core.rotation.y+=0.006;r1.rotation.y+=0.0078;r2.rotation.x-=0.0066;r3.rotation.z+=0.0048;
   renderer.render(scene,camera);
 }
 animate();

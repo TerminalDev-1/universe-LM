@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Interactive Architectural Orrery</title>
+<style>body{margin:0;overflow:hidden;background:#f3efe4;cursor:grab;}</style></head>
+<body><script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0xf3efe4);
+scene.fog=new THREE.Fog(0xf3efe4,12,30);
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,0.1,100);
+camera.position.set(0,3.2,7.2);camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xfffaf0,0x55524d,1.0));
+const key=new THREE.DirectionalLight(0xfffaf0,2.2);key.position.set(6,10,6);key.castShadow=true;scene.add(key);
+const root=new THREE.Group();scene.add(root);
+const sun=new THREE.Mesh(new THREE.SphereGeometry(0.75,48,48),new THREE.MeshStandardMaterial({color:0xc49b45,metalness:0.6,roughness:0.2}));
+sun.castShadow=true;root.add(sun);
+const pMat=new THREE.MeshStandardMaterial({color:0x354739,metalness:0.35,roughness:0.3});
+const rMat=new THREE.MeshStandardMaterial({color:0xc49b45,metalness:0.8,roughness:0.25});
+const orbits=[];
+for(let i=0;i<3;i++){
+  const rad=1.6+i*0.95;
+  const track=new THREE.Mesh(new THREE.TorusGeometry(rad,0.014,16,120),rMat);
+  track.rotation.x=Math.PI/2;root.add(track);
+  const arm=new THREE.Group();root.add(arm);
+  const body=new THREE.Mesh(new THREE.SphereGeometry(0.18+i*0.05,32,32),pMat);
+  body.position.x=rad;body.castShadow=true;arm.add(body);
+  orbits.push({arm,speed:0.015/(i+1)});
+}
+let drag=false,px=0,py=0;
+addEventListener('pointerdown',e=>{drag=true;px=e.clientX;py=e.clientY;});
+addEventListener('
