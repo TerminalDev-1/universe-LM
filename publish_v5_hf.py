@@ -4,7 +4,7 @@ from huggingface_hub import HfApi
 
 REPO_ID = "VoidOSS/Universe-LM-v5-1B-MoE"
 CARD = """---
-license: mit
+license: apache-2.0
 tags:
   - universe-lm
   - looped-transformer

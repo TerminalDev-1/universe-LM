@@ -2,7 +2,7 @@
 
 A from-scratch Transformer architecture engineered to scale intelligence **without** blindly scaling raw parameters — built to train and run **100% resident inside an 8 GB GPU** (RTX 4060 Ti, **zero pinned RAM, zero CPU/PCIe offloading**). Internal codename: `BTT` (Better Than Transformer).
 
-Copyright (c) 2026 Talmeez Ahmad. MIT licensed.
+Copyright (c) 2026 Talmeez Ahmad. Apache-2.0 licensed. See [LICENSE](LICENSE) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 > **Status:** Active research prototype. Everything below was measured on a single **8 GB RTX 4060 Ti**. Checkpoints are early from-scratch runs (`3.71M` tokens for the 1B MoE) — treat them as verified architectural & systems proof points, not finished assistants.
 
