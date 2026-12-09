@@ -28,20 +28,20 @@ Copyright (c) 2026 Talmeez Ahmad.
 - **Sparse SwiGLU MoE (`8 Experts / Top-2 active`):** Single-sort fast dispatch with Switch/Mixtral load-balancing auxiliary loss.
 - **100% Pure 8 GB GPU-Resident Training (Zero Pinned RAM / Zero PCIe Offloading):** `Int8Linear` weights (`1 B/param`) + `BTT-Adam v2` packed INT4 momentum (`~0.52 B/param`) + per-layer gradient checkpointing + 128-token chunked LM-head loss.
 
-## Training Summary (45-Minute From-Scratch Checkpoint on 1× RTX 4060 Ti 8 GB)
-- **Steps / Tokens:** `906` steps / **`3.71M` packed `seq_len=1024` tokens** (`bs=4, grad_accum=1`, 30m initial @ `lr=6e-4` + 15m resume @ `lr=2e-4`, `~1,332–1,394 tok/s`)
-- **VRAM:** **`4,530 MB` peak VRAM** (`1,016 MB` INT8 weights + `522 MB` INT4 optimizer state — zero WDDM spillover)
-- **Loss:** `9.304 →` **`0.195` best logged** (`aux = 1.483`)
-- **Corpus:** DeepSeek-R1 distilled reasoning traces (`bespokelabs/Bespoke-Stratos-17k`), 4 museum-grade Three.js 3D WebGL scene archetypes, Python `edit_file` ghost-file tool-calling trajectories, and ~15% technical replay mixing.
+## Training Summary (105-Minute From-Scratch Checkpoint on 1× RTX 4060 Ti 8 GB)
+- **Steps / Tokens:** `2,081` steps / **`8.52M` packed `seq_len=1024` tokens** (`bs=4, grad_accum=1`, 30m @ `6e-4` + 15m @ `2e-4` + 60m detached conversation + replay-mixed resume @ `1.5e-4`, `~1,337 tok/s`)
+- **VRAM:** **`4,523 MB` peak VRAM** (`1,016 MB` INT8 weights + `522 MB` INT4 optimizer state — zero WDDM spillover)
+- **Loss:** `9.304 →` **`0.195`** (45m narrow-domain best) / **`0.647`** (60m general-conversation replay-mixed sprint best; final mixed batch `2.040`, `aux = 1.417`)
+- **Corpus:** General multi-turn conversation (`HuggingFaceTB/smoltalk`, 2,500 examples), DeepSeek-R1 distilled reasoning traces (`bespokelabs/Bespoke-Stratos-17k`), 4 museum-grade Three.js 3D WebGL scene archetypes, Python `edit_file` ghost-file tool-calling trajectories, and technical replay mixing.
 
-## Live Browser-Verified Three.js Render (100% Raw, Zero Hand-Edits)
+## Live Browser-Verified Three.js Render (45m Milestone, Zero Hand-Edits)
 ![Universe-LM v5 1B MoE Live Three.js Render](v5_1b_moe_render.png)
 
 ## Files
 - `universe_v5_1b_moe.pt` — checkpoint (`{"cfg", "model", "vocab_size", "eos_id", "step", "cum_tokens", "best_loss"}`, INT8 weights stored as `w_q`/`w_scale`).
 - `universe_v5_1b_moe_tokenizer.json` — the exact 8,192-vocab BPE tokenizer matching these weights. **Always reuse this file when resuming.**
-- `v5_1b_moe_threejs.html` — 100% complete, zero-hand-edited Three.js HTML scene (`closed_html=True`, zero console errors) generated live during post-training QA.
-- `v5_1b_moe_render.png` — live WebGL browser screenshot of `v5_1b_moe_threejs.html`.
+- `v5_1b_moe_threejs.html` — raw Three.js HTML scene generated live during post-training QA (`closed_html=True`, `2,338` chars).
+- `v5_1b_moe_render.png` — live WebGL browser screenshot from the 45m milestone.
 
 ## Load
 ```python
@@ -55,12 +55,12 @@ model.enable_eval_weight_cache(True)  # optional fast inference cache
 out, _, stats = model.generate_adaptive(prompt_ids, max_new_tokens=256, halt_threshold=0.55, eos_id=ckpt["eos_id"])
 ```
 
-## Honest Early-Checkpoint QA (3.71M Tokens From Scratch)
-This is a 45-minute from-scratch base checkpoint (the default resume target for Universe-LM v5), not a finished assistant:
-- **Three.js 3D WebGL (Verified Live in Browser):** Generates a **100% complete, zero-hand-edited** `<!DOCTYPE html> ... </html>` animated Three.js scene (`2,333` chars, zero JS/console errors, glossy dark-green sphere + 3 concentric brushed-bronze gyroscope rings + soft `PCFSoftShadowMap` ground shadows on warm alabaster) at **`21.7 tok/s` adaptive** (`1.69` avg loops).
-- **Adaptive Looping Verified Live:** Automatically routed structured Three.js code to **`1.69` avg loops** (`21.7 tok/s`) vs **`2.91` avg loops** (`12.7 tok/s`) on math reasoning!
-- **Python `edit_file` Tool-Calling (20 unseen files):** `20/20` valid `edit_file` syntax, `0/20` exact unseen-file unit-test passes yet at 3.71M tokens (needs more training epochs to generalize unseen identifiers).
-- **Reasoning:** At 3.71M tokens from scratch, open-ended math prompts still show repetition; resuming for longer multi-million-token runs is the next step.
+## Honest Early-Checkpoint QA (8.52M Tokens From Scratch)
+This is a 105-minute from-scratch base checkpoint (the default resume target for Universe-LM v5), not a finished assistant:
+- **Three.js 3D WebGL:** Generates a full `<!DOCTYPE html> ... </html>` animated Three.js scene (`2,338` chars, `has_three=True`, `closed_html=True`) at **`24.7 tok/s` adaptive** (`1.47` avg loops — faster than `21.7 tok/s` / `1.69` loops at 3.71M tokens). *(Note: the 45m checkpoint rendered with zero console errors; the 8.52m sample had one numeric token typo `0.secutive` on line 34 after adding `smoltalk` conversation data.)*
+- **Adaptive Looping Verified Live Across 3 Domains:** Automatically routed structured Three.js code to **`1.47` avg loops** (`24.7 tok/s`), math reasoning to **`2.26` avg loops** (`16.3 tok/s`), and open-ended conversation to **`2.85` avg loops** (`12.9 tok/s`).
+- **Python `edit_file` Tool-Calling (20 unseen files):** `19/20` valid `edit_file` syntax, `0/20` unseen unit-test passes yet at 8.52M tokens.
+- **General Conversation & Reasoning:** At 8.52M tokens from random initialization (~0.04% of Chinchilla-optimal for a 1B-class model), open-ended English conversation and R1 math reasoning are still early/noisy and need much longer multi-million-token training runs.
 
 Copyright (c) 2026 Talmeez Ahmad.
 """
@@ -89,21 +89,21 @@ def main():
         path_in_repo="v5_1b_moe_threejs.html",
         repo_id=REPO_ID,
         repo_type="model",
-        commit_message="Update complete zero-edit Three.js QA generation sample (45m)",
+        commit_message="Update Three.js QA generation sample (105m, 8.52M tokens)",
     )
     api.upload_file(
         path_or_fileobj="demos/v5_1b_moe_render.png",
         path_in_repo="v5_1b_moe_render.png",
         repo_id=REPO_ID,
         repo_type="model",
-        commit_message="Add live WebGL browser render screenshot",
+        commit_message="Keep live WebGL browser render screenshot",
     )
     api.upload_file(
         path_or_fileobj="checkpoints/universe_v5_1b_moe.pt",
         path_in_repo="universe_v5_1b_moe.pt",
         repo_id=REPO_ID,
         repo_type="model",
-        commit_message="Update Universe-LM v5 1B MoE checkpoint (45m, 3.71M tokens, best_loss=0.195)",
+        commit_message="Update Universe-LM v5 1B MoE checkpoint (105m, 8.52M tokens, step=2081, smoltalk + replay)",
     )
     print("Repo files:", api.list_repo_files(REPO_ID, repo_type="model"), flush=True)
     print(f"DONE: https://huggingface.co/{REPO_ID}", flush=True)

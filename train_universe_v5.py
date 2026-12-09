@@ -13,6 +13,7 @@ Universe-LM v5 1B Sparse MoE Trainer (1.05B unique / 315.4M active / 3.13B effec
 """
 
 import argparse
+import datetime
 import json
 import math
 import os
@@ -26,6 +27,71 @@ from btt.optim import BTTAdam
 from btt.packing import PackedDataset
 from v3_ghost_harness import _make_tasks, parse_tool_call, run_ghost_test
 from train_v3_multicap import load_deepseek_r1_traces
+
+
+def log(msg: str):
+    ts = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    print(f"[{ts}] {msg}", flush=True)
+
+
+def load_smoltalk_conversations(max_examples: int = 2500, max_chars: int = 2200):
+    """Load clean multi-turn general conversations from HuggingFaceTB/smoltalk (cached locally)."""
+    cache_json = "data/smoltalk_conv.json"
+    if os.path.exists(cache_json):
+        with open(cache_json, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            if len(data) >= 500:
+                log(f"Loaded {len(data)} cached SmolTalk conversations from {cache_json}")
+                return data
+
+    os.makedirs("data", exist_ok=True)
+    from huggingface_hub import HfApi, hf_hub_download
+    import pyarrow.parquet as pq
+
+    api = HfApi()
+    conv_docs = []
+    # Try everyday-conversations + smol-magpie-ultra shards from HuggingFaceTB/smoltalk
+    repo_id = "HuggingFaceTB/smoltalk"
+    files = [
+        f for f in api.list_repo_files(repo_id, repo_type="dataset")
+        if f.endswith(".parquet") and ("everyday-conversations/train" in f or "smol-magpie-ultra/train-00000" in f)
+    ]
+    if not files:
+        files = [f for f in api.list_repo_files(repo_id, repo_type="dataset") if f.endswith(".parquet") and "train" in f][:2]
+
+    for fname in files:
+        if len(conv_docs) >= max_examples:
+            break
+        log(f"Downloading conversation shard {repo_id}/{fname} ...")
+        pq_path = hf_hub_download(repo_id=repo_id, filename=fname, repo_type="dataset")
+        table = pq.read_table(pq_path)
+        if "messages" not in table.column_names:
+            continue
+        for msgs in table["messages"].to_pylist():
+            if not isinstance(msgs, list) or len(msgs) < 2:
+                continue
+            parts = []
+            for turn in msgs:
+                role = (turn.get("role") or "").lower()
+                content = (turn.get("content") or "").strip()
+                if not content:
+                    continue
+                if role == "user":
+                    prefix = "USER: <effort:low> " if not parts else "USER: "
+                    parts.append(f"{prefix}{content}")
+                elif role == "assistant":
+                    parts.append(f"ASSISTANT:\n{content}")
+            if len(parts) >= 2:
+                doc = "\n".join(parts)
+                if 60 <= len(doc) <= max_chars:
+                    conv_docs.append(doc)
+            if len(conv_docs) >= max_examples:
+                break
+
+    with open(cache_json, "w", encoding="utf-8") as f:
+        json.dump(conv_docs, f)
+    log(f"Cached {len(conv_docs)} clean SmolTalk conversations -> {cache_json}")
+    return conv_docs
 
 
 # ---------------------------------------------------------------------------
@@ -343,7 +409,8 @@ def main():
     os.makedirs("demos", exist_ok=True)
     os.makedirs("runs", exist_ok=True)
 
-    print("=== BUILDING UNIVERSE-LM v5 1B MoE MULTI-CAPABILITY CORPUS ===", flush=True)
+    log("=== BUILDING UNIVERSE-LM v5 1B MoE MULTI-CAPABILITY + CONVERSATION CORPUS ===")
+    conv_docs = load_smoltalk_conversations(max_examples=2500)
     r1_raw = load_deepseek_r1_traces(max_examples=2500)
     r1_docs = tag_r1_with_effort(r1_raw)
     threejs_docs = build_rich_threejs_scenes(n_variants=400, seed=2026)
@@ -354,13 +421,12 @@ def main():
     tool_docs = [f"USER: <effort:medium> {t['prompt']}\nASSISTANT:\n{t['completion']}" for t in train_tasks]
     replay_docs = build_replay_docs()
 
-    # Balanced mix (~50% R1 reasoning, ~22% Three.js, ~18% Python tool-calling, ~10-15% replay)
-    all_docs = r1_docs + (threejs_docs * 2) + (tool_docs * 2) + replay_docs
+    # Balanced Replay Mix: ~45% general conversation + ~25% R1 reasoning + ~15% Three.js + ~15% tool/replay
+    all_docs = conv_docs + r1_docs + (threejs_docs * 2) + (tool_docs * 2) + replay_docs
     random.Random(42).shuffle(all_docs)
-    print(
-        f"Corpus docs: R1={len(r1_docs)} | Three.js={len(threejs_docs)} (x2) | "
-        f"Tool={len(tool_docs)} (x2) | Replay={len(replay_docs)} | Total={len(all_docs)}",
-        flush=True,
+    log(
+        f"Corpus docs: Chat={len(conv_docs)} | R1={len(r1_docs)} | Three.js={len(threejs_docs)} (x2) | "
+        f"Tool={len(tool_docs)} (x2) | Replay={len(replay_docs)} | Total={len(all_docs)}"
     )
 
     tok_path = "data/v5_universe_bpe_8k.json"
@@ -370,10 +436,10 @@ def main():
     )
     tok_sidecar = args.save.replace(".pt", "_tokenizer.json")
     shutil.copyfile(tok_path, tok_sidecar)
-    print(f"Tokenizer ready: vocab={vocab_size}, eos={eos_id}, sidecar={tok_sidecar}", flush=True)
+    log(f"Tokenizer ready: vocab={vocab_size}, eos={eos_id}, sidecar={tok_sidecar}")
 
     dataset = PackedDataset.from_texts(all_docs, encode_fn=encode, eos_id=eos_id, seq_len=args.seq_len)
-    print(f"PackedDataset: {dataset.n_blocks} packed {args.seq_len}-token sequences (~{dataset.total_tokens/1e6:.2f}M tokens/epoch)", flush=True)
+    log(f"PackedDataset: {dataset.n_blocks} packed {args.seq_len}-token sequences (~{dataset.total_tokens/1e6:.2f}M tokens/epoch)")
 
     # Universe-LM v5 1B Sparse MoE Config (1.05B unique / 315.4M active / 3.13B effective at 3 loops)
     cfg = UniverseV5Config(
@@ -444,6 +510,7 @@ def main():
     )
 
     t0 = time.perf_counter()
+    last_ckpt_t = t0
     step = start_step
     best_loss = 999.0
     model.train()
@@ -494,12 +561,25 @@ def main():
             eta = max(0.0, args.time_budget_s - elapsed)
             tps = (local_step * tokens_per_step) / max(1e-6, elapsed)
             peak_mb = torch.cuda.max_memory_allocated(device) / (1024 ** 2)
-            print(
-                f"  step {step:4d} | loss={m_main:.3f} | draft={m_draft:.3f} | loops={m_loops:.2f} | "
+            log(
+                f"step {step:4d} | loss={m_main:.3f} | draft={m_draft:.3f} | loops={m_loops:.2f} | "
                 f"aux={m_aux:.3f} | lr={cur_lr:.2e} | tok/s={tps:.0f} | cum={cum_tokens/1e6:.2f}M | "
-                f"vram={peak_mb:.0f} MB | elapsed={elapsed:.0f}s | eta={eta:.0f}s",
-                flush=True,
+                f"vram={peak_mb:.0f} MB | elapsed={elapsed:.0f}s | eta={eta:.0f}s"
             )
+
+        # Periodic safety checkpoint every 15 minutes (900s)
+        if (time.perf_counter() - last_ckpt_t) >= 900.0 and (args.time_budget_s - elapsed) > 120.0:
+            torch.save({
+                "cfg": cfg.__dict__,
+                "model": {k: v.cpu() for k, v in model.state_dict().items()},
+                "vocab_size": vocab_size,
+                "eos_id": eos_id,
+                "step": step,
+                "cum_tokens": cum_tokens,
+                "best_loss": best_loss,
+            }, args.save)
+            last_ckpt_t = time.perf_counter()
+            log(f"SAFETY CHECKPOINT SAVED -> {args.save} (step={step}, cum={cum_tokens/1e6:.2f}M)")
 
     total_time = time.perf_counter() - t0
     peak_mb = torch.cuda.max_memory_allocated(device) / (1024 ** 2)
@@ -569,7 +649,12 @@ def main():
     # 3. Live DeepSeek-R1 Reasoning Sample
     r1_prompt = "USER: <effort:high> Solve step by step: What is 17 * 24 - 58?\nASSISTANT:\n"
     r1_out, r1_tps, r1_stats = generate_text(model, encode, decode, eos_id, r1_prompt, max_new=256, adaptive=True)
-    print(f"[QA Reasoning] adaptive_tps={r1_tps:.1f} | avg_loops={r1_stats['avg_loops']:.2f}\n  sample: {r1_out[:260]!r}", flush=True)
+    log(f"[QA Reasoning] adaptive_tps={r1_tps:.1f} | avg_loops={r1_stats['avg_loops']:.2f} | sample: {r1_out[:220]!r}")
+
+    # 4. Live General Conversation QA Sample
+    chat_prompt = "USER: <effort:low> Hey! Can you explain in simple terms how black holes form?\nASSISTANT:\n"
+    chat_out, chat_tps, chat_stats = generate_text(model, encode, decode, eos_id, chat_prompt, max_new=180, adaptive=True)
+    log(f"[QA Conversation] adaptive_tps={chat_tps:.1f} | avg_loops={chat_stats['avg_loops']:.2f} | sample: {chat_out[:260]!r}")
 
     summary = {
         "unique_params_b": round(n_uniq / 1e9, 3),
