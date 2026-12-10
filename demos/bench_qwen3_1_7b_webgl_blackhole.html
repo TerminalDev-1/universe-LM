@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>GLSL Raymarched Black Hole</title>
+  <style>
+    body { margin: 0; overflow: hidden; }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/three@0.157.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.157.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.157.0/examples/js/renderers/BackgroundRenderer.js"></script>
+
+<script>
+  // Scene setup
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+  camera.position.z = 5;
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  document.body.appendChild(renderer.domElement);
+
+  // Controls
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.05;
+  controls.enableZoom = true;
+
+  // Background renderer for dark background
+  const backgroundRenderer = new THREE.BackgroundRenderer();
+  scene.background = new THREE.Color(0x000000);
+  backgroundRenderer.setSize(window.innerWidth, window.innerHeight);
+  document.body.appendChild(backgroundRenderer.domElement);
+
+  // Lighting
+  const light = new THREE.DirectionalLight(0xffffff, 1);
+  light.position.set(5, 5, 5);
+  scene.add(light);
+
+  // Camera movement
+  let mouseX = 0, mouseY = 0;
+  window.addEventListener('mousemove', (event) => {
+    mouseX = event.clientX - window.innerWidth / 2;
+    mouseY = event.clientY - window.innerHeight / 2;
+  });
+
+  // Raymarching black hole
+  const blackHole = new THREE.Group();
+
+  // Accretion disk
+  const diskGeometry = new THREE.CircleGeometry(5, 100);
+  const diskMaterial = new THREE.MeshStandardMaterial({
+    color: 0x8B4513,
+    metalness: 0.5,
+    roughness: 0.5
+  });
+  const disk = new THREE.Mesh(diskGeometry, diskMaterial);
+  disk.rotation.x = Math.PI / 2;
+  blackHole.add(disk);
+
+  // Gravitational lensing
+  const lensGeometry = new THREE.PlaneGeometry(10, 10);
+  const lensMaterial = new THREE.MeshStandardMaterial({
+    color: 0x000000,
+    metalness: 0.5,
+    roughness: 0.5
+  });
+  const lens = new THREE.Mesh(lensGeometry, lensMaterial);
+  lens.rotation.x = Math.PI / 2;
+  blackHole.add(lens);
+
+  // Einstein photon ring
+  const ringGeometry = new THREE.PlaneGeometry(10, 10);
+  const ringMaterial = new THREE.MeshStandardMaterial({
+    color: 0x000000,
+    metalness: 0.5,
+    roughness: 0.5
+  });
+  const ring = new THREE.Mesh(ringGeometry, ringMaterial);
+  ring.rotation.x = Math.PI / 2;
+  blackHole.add(ring);
+
+  // Accretion disk with warm colors
+  const warmDiskGeometry = new THREE.CircleGeometry(5, 100);
+  const warmDiskMaterial = new THREE.MeshStandardMaterial({
+    color: 0x9B592A,
+    metalness: 0.5,
+    roughness: 0.5
+  });
+  const warmDisk = new THREE.Mesh(warmDiskGeometry, warmDiskMaterial);
+  warmDisk.rotation.x = Math.PI / 2;
+  blackHole.add(warmDisk);
+
+  // Add to scene
+  scene.add(blackHole);
+
+  // Raymarching function
+  const raymarch = (x, y) => {
+    const steps = 64;
+    const stepSize = 1.0 / steps;
+    const radius = 10;
+    let distance = 0;
+
+    for (let i = 0; i < steps; i++) {
+      const tx = x + (i * stepSize) * Math.cos(Math.PI / 2);
+      const ty = y + (i * stepSize) * Math.sin(Math.PI / 2);
+      const t = Math.sqrt(tx * tx + ty * ty);
+      if (t > radius) break;
+      distance += stepSize;
+    }
+
+    return distance;
+  };
+
+  // Raymarching shader
+  const vertexShader = `
+    uniform float time;
+    varying vec2 vUv;
+
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `;
+
+  const fragmentShader = `
+    precision highp float;
+    uniform float time;
+    varying vec2 vUv;
+
+    void main() {
+      vec2 uv = vUv;
+      float distance = raymarch(uv.x, uv.y);
+      float brightness = 1.0 - distance / 10.0;
+      gl_FragColor = vec4(brightness, brightness, brightness, 1.0);
+    }
+  `;
+
+  const shaderMaterial = new THREE.ShaderMaterial({
+    uniforms: {
+      time: { value: 0 },
+    },
+    vertexShader: vertexShader,
+    fragmentShader: fragmentShader,
+    side: THREE.DoubleSide
+  });
+
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), shaderMaterial);
+  scene.add(mesh);
+
+  // Animation loop
+  function animate() {
+    requestAnimationFrame(animate);
+    mesh.rotation.y += 0.001;
+    mesh.material.uniforms.time.value += 0.001;
+    renderer.render(scene, camera);
+  }
+
+  animate();
+
+  // Handle resize
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+</script>
+</body>
+</html>

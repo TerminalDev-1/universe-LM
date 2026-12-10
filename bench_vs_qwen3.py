@@ -70,7 +70,7 @@ def run_universe_v5():
         torch.cuda.synchronize()
         t0 = time.perf_counter()
         with torch.no_grad():
-            out, _, st = model.generate_adaptive(x, max_new_tokens=1980, halt_threshold=0.55, eos_id=eos)
+            out, _, st = model.generate_adaptive(x, max_new_tokens=2000, halt_threshold=0.55, eos_id=eos)
         torch.cuda.synchronize()
         dt = time.perf_counter() - t0
         gen_ids = out[0, len(ids):].tolist()
@@ -149,7 +149,7 @@ def run_qwen(repo_id: str, short_name: str, load_4bit: bool):
         with torch.no_grad():
             out = model.generate(
                 **inputs,
-                max_new_tokens=1980,
+                max_new_tokens=2000,
                 do_sample=True,
                 temperature=0.6,
                 top_p=0.95,

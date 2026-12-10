@@ -7,58 +7,37 @@ const canvas=document.getElementById('c');
 const gl=canvas.getContext('webgl');
 const vs=`attribute vec2 p;void main(){gl_Position=vec4(p,0.0,1.0);}`;
 const fs=`precision highp float;
-uniform vec2 u_res;
-uniform float u_time;
-uniform vec2 u_rot;
-float hash(vec3 p){p=fract(p*0.3183099+0.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
-float noise(vec3 x){
-  vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);
-  return mix(mix(mix(hash(i+vec3(0,0,0)),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
-             mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);
-}
+uniform vec2 u_res,u_rot;uniform float u_time;
+float hash(vec3 p){p=fract(p*0.3183+0.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float noise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);
+return mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y);}
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
 void main(){
   vec2 uv=(gl_FragCoord.xy-0.5*u_res)/u_res.y;
-  vec3 ro=vec3(0.0,1.15,7.2);
-  vec3 rd=normalize(vec3(uv,-1.35));
-  ro.yz*=rot(u_rot.y);rd.yz*=rot(u_rot.y);
-  ro.xz*=rot(u_rot.x);rd.xz*=rot(u_rot.x);
-  vec3 p=ro,v=rd,col=vec3(0.0);
-  float glow=0.0;
-  bool hit=false;
-  for(int i=0;i<72;i++){
-    float r=length(p);
-    if(r<1.05){hit=true;break;}
-    if(r>18.0)break;
-    float grav=1.55/(r*r*r+0.08);
-    v=normalize(v-p*grav*0.14);
+  vec3 ro=vec3(0.0,1.15,7.2),rd=normalize(vec3(uv,-1.35));
+  ro.yz*=rot(u_rot.y);rd.yz*=rot(u_rot.y);ro.xz*=rot(u_rot.x);rd.xz*=rot(u_rot.x);
+  vec3 p=ro,v=rd,col=vec3(0.0);float glow=0.0;bool hit=false;
+  for(int i=0;i<68;i++){
+    float r=length(p);if(r<1.05){hit=true;break;}if(r>18.0)break;
+    v=normalize(v-p*(1.55/(r*r*r+0.08))*0.14);
     vec3 np=p+v*0.16;
     if(p.y*np.y<=0.0){
-      float t=p.y/(p.y-np.y);
-      vec3 hp=mix(p,np,t);
-      float hr=length(hp.xz);
+      vec3 hp=mix(p,np,p.y/(p.y-np.y));float hr=length(hp.xz);
       if(hr>1.45&&hr<5.4){
         float ang=atan(hp.z,hp.x)+u_time*1.35/pow(hr,0.65);
-        float swirl=noise(vec3(cos(ang)*hr*1.8,sin(ang)*hr*1.8,hr*2.2));
+        float sw=noise(vec3(cos(ang)*hr*1.8,sin(ang)*hr*1.8,hr*2.0));
         float band=smoothstep(1.45,1.85,hr)*smoothstep(5.4,2.4,hr);
-        float doppler=0.65+0.55*clamp(hp.x/hr,-1.0,1.0);
-        vec3 dcol=mix(vec3(0.55, 0.38, 1.0),vec3(0.65, 0.95, 1.0),clamp(swirl*0.85+0.35/hr,0.0,1.0));
-        col+=dcol*band*(0.45+0.95*swirl)*doppler*0.85;
+        float dop=0.65+0.55*clamp(hp.x/hr,-1.0,1.0);
+        col+=mix(vec3(1.0,0.62,0.22),vec3(1.0,0.92,0.78),clamp(sw*0.85+0.35/hr,0.0,1.0))*band*(0.45+0.95*sw)*dop*0.85;
       }
     }
-    glow+=0.012/pow(max(r-1.02,0.08),1.6);
-    p=np;
+    glow+=0.012/pow(max(r-1.02,0.08),1.6);p=np;
   }
-  if(!hit){
-    vec3 sv=floor(v*220.0);
-    float star=pow(hash(sv),24.0)*2.2;
-    col+=vec3(star)*(0.7+0.3*vec3(0.8,0.9,1.0));
-  }
-  col+=(vec3(0.92, 0.97, 1.0))*glow*0.26;
-  col=1.0-exp(-col*1.35);
+  if(!hit)col+=vec3(pow(hash(floor(v*220.0)),24.0)*2.2);
+  col+=(vec3(1.0,0.92,0.78))*glow*0.26;col=1.0-exp(-col*1.35);
   gl_FragColor=vec4(pow(col,vec3(0.85)),1.0);
 }`;
-function sh(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);return s;}
+function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o;}
 const prog=gl.createProgram();
 gl.attachShader(prog,sh(gl.VERTEX_SHADER,vs));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,fs));
 gl.linkProgram(prog);gl.useProgram(prog);
@@ -66,5 +45,12 @@ const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
 gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
 const loc=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
 const uRes=gl.getUniformLocation(prog,'u_res'),uTime=gl.getUniformLocation(prog,'u_time'),uRot=gl.getUniformLocation(prog,'u_rot');
-let rx=0.2,ry=0.18,drag=false,px-FraTime=gl.getUniformLocation(prog,'u_rot');
-let rx=new THREE.y+=p.y-brag:flo);gl.rotation.y)+trTime=gl.ARRAY_time'),uRA.
+let rx=0.2,ry=0.18,drag=false,px=0,py=0;
+addEventListener('pointerdown',e=>{drag=true;px=e.clientX;py=e.clientY;});
+addEventListener('pointerup',()=>{drag=false;});
+addEventListener('pointermove',e=>{if(!drag)return;rx+=(e.clientX-px)*0.006;ry=Math.max(-0.7,Math.min(0.7,ry+(e.clientY-py)*0.005));px=e.clientX;py=e.clientY;});
+function resize(){const d=Math.min(devicePixelRatio,1.5);canvas.width=innerWidth*d;canvas.height=innerHeight*d;gl.viewport(0,0,canvas.width,canvas.height);}
+addEventListener('resize',resize);resize();
+function loop(t){requestAnimationFrame(loop);rx+=0.002;gl.uniform2f(uRes,canvas.width,canvas.height);gl.uniform1f(uTime,t*0.001);gl.uniform2f(uRot,rx,ry);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
+requestAnimationFrame(loop);
+</script></body></html>

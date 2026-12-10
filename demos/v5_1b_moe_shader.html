@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>3D Voxel City Block</title>
+<style>body{margin:0;overflow:hidden;background:#24304a;cursor:grab;}</style></head>
+<body><script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0xdceeff);
+scene.fog=new THREE.Fog(0xdceeff,16,44);
+const camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,0.1,100);
+camera.position.set(12,10,13);camera.lookAt(0,2,0);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xfff6e5,0x7aa0c4,0.95));
+const sun=new THREE.DirectionalLight(0xfff6e5,1.9);sun.position.set(10,16,8);sun.castShadow=true;scene.add(sun);
+const world=new THREE.Group();scene.add(world);
+const box=new THREE.BoxGeometry(1,1,1);
+const mats={};
+function vox(x,y,z,c){
+  if(!mats[c])mats[c]=new THREE.MeshStandardMaterial({color:c,roughness:0.85});
+  const m=new THREE.Mesh(box,mats[c]);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;world.add(m);return m;
+}
+for(let x=-5;x<=5;x++)for(let z=-5;z<=5;z++){
+  const moat=(Math.abs(x)===5||Math.abs(z)===5)&&!(z===5&&Math.abs(x)<=1);
+  vox(x,0,z,moat?0x2e86ab:(z===5&&Math.abs(x)<=1?0x8b5a2b:0x5a9e48));
+}
+for(let x=-3;x<=3;x++)for(let z=-3;z<=3;z++){
+  if(Math.abs(x)===3||Math.abs(z)===3){
+    for(let y=1;y<=3;y++)if(!(z===3&&x===0&&y<=2))vox(x,y,z,0x8d9399);
+    if((x+z)%2===0)vox(x,4,z,0x9fa6ad);
+  }
+}
+for(const [tx,tz] of [[-3,-3],[3,-3],[-3,3],[3,3]]){
+  for(let y=1;y<=5;y++)vox(tx,y,tz,0x757b82);
+  vox(tx,6,tz,0xb83b3b);
+}
+const torch=new THREE.PointLight(0xffaa44,2.8,10);torch.position.set(0,3.2,4.2);world.add(torch);
+vox(-1,2.5,3.7,0xffb703);vox(1,2.5,3.7,0xffb703);
+let drag=false,px=0;
+addEventListener('pointerdown',e=>{drag=true;px=e.clientX;});
+addEventListener('pointerup',()=>{drag=false;});
+addEventListener('pointermove',e=>{if(!drag)return;world.rotation.y+=(e.clientX-px)*0.008;px=e.clientX;});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+let t=0;
+function animate(){
+  requestAnimationFrame(animate);t+=0.05;
+ ace.position.y=Math.sin(t*0.dom;
+  renderer.render(scene,camera);
+}
+animate();
+</script></body></html>
