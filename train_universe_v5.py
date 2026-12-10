@@ -456,68 +456,51 @@ def build_webgl_blackhole_scenes(n_variants: int = 420, seed: int = 2029):
             html = f"""<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>Realistic WebGL Black Hole</title>
 <style>body{{margin:0;overflow:hidden;background:#000;cursor:grab;}}canvas{{display:block;width:100vw;height:100vh;}}</style></head>
-<body><canvas id="c"></canvas>
-<script>
-const canvas=document.getElementById('c');
-const gl=canvas.getContext('webgl');
-const vs=`attribute vec2 p;void main(){{gl_Position=vec4(p,0.0,1.0);}}`;
-const fs=`precision highp float;
-uniform vec2 u_res,u_rot;uniform float u_time;
-float hash(vec3 p){{p=fract(p*0.3183+0.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}}
-float noise(vec3 x){{vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);
-return mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y);}}
-mat2 rot(float a){{float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}}
+<body><canvas id="c"></canvas><script>
+const c=document.getElementById('c'),gl=c.getContext('webgl');
+const vs=`attribute vec2 p;void main(){{gl_Position=vec4(p,0,1);}}`;
+const fs=`precision highp float;uniform vec2 u_res,u_rot;uniform float u_time;
+float h(vec3 p){{p=fract(p*.3183+.1)*17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}}
+float n(vec3 x){{vec3 i=floor(x),f=fract(x);f*=f*(3.-2.*f);return mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y);}}
+mat2 R(float a){{float s=sin(a),k=cos(a);return mat2(k,-s,s,k);}}
 void main(){{
-  vec2 uv=(gl_FragCoord.xy-0.5*u_res)/u_res.y;
-  vec3 ro=vec3(0.0,1.45,10.2),rd=normalize(vec3(uv,-1.55));
-  ro.yz*=rot(u_rot.y);rd.yz*=rot(u_rot.y);ro.xz*=rot(u_rot.x);rd.xz*=rot(u_rot.x);
-  vec3 p=ro,v=rd,col=vec3(0.0);float minR=99.0;bool hit=false;
-  for(int i=0;i<96;i++){{
+  vec2 uv=(gl_FragCoord.xy-.5*u_res)/u_res.y;
+  vec3 ro=vec3(0,1.45,10.2),rd=normalize(vec3(uv,-1.55));
+  ro.yz*=R(u_rot.y);rd.yz*=R(u_rot.y);ro.xz*=R(u_rot.x);rd.xz*=R(u_rot.x);
+  vec3 p=ro,v=rd,col=vec3(0);float minR=99.;bool hit=false;
+  for(int i=0;i<92;i++){{
     float r=length(p);minR=min(minR,r);
-    if(r<1.05){{hit=true;break;}}
-    if(r>22.0)break;
-    float dt=clamp(0.055*r,0.045,0.28);
-    v=normalize(v-p*(1.75/(r*r*r+0.02))*dt);
-    vec3 np=p+v*dt;
-    if(p.y*np.y<=0.0){{
+    if(r<1.05){{hit=true;break;}}if(r>22.)break;
+    float dt=clamp(.055*r,.045,.28);
+    v=normalize(v-p*(1.75/(r*r*r+.02))*dt);vec3 np=p+v*dt;
+    if(p.y*np.y<=0.){{
       vec3 hp=mix(p,np,p.y/(p.y-np.y));float hr=length(hp.xz);
       if(hr>1.55&&hr<5.8){{
-        float ang=atan(hp.z,hp.x)+u_time*1.4/pow(hr,0.65);
-        float sw=noise(vec3(cos(ang)*hr*2.2,sin(ang)*hr*2.2,hr*1.8));
-        float rings=0.6+0.4*sin(hr*9.0-u_time*1.8);
-        float band=smoothstep(1.55,1.95,hr)*smoothstep(5.8,2.5,hr);
-        float dop=0.55+0.65*clamp(hp.x/hr,-1.0,1.0);
-        vec3 dc=mix({c_warm},{c_hot},clamp(sw*0.7+0.5/hr,0.0,1.0));
-        col+=dc*band*(0.35+0.85*sw)*rings*dop*0.75;
+        float a=atan(hp.z,hp.x)+u_time*1.4/pow(hr,.65);
+        float sw=n(vec3(cos(a)*hr*2.2,sin(a)*hr*2.2,hr*1.8));
+        float b=smoothstep(1.55,1.95,hr)*smoothstep(5.8,2.5,hr)*(.6+.4*sin(hr*9.-u_time*1.8));
+        float dop=.55+.65*clamp(hp.x/hr,-1.,1.);
+        col+=mix({c_warm},{c_hot},clamp(sw*.7+.5/hr,0.,1.))*b*(.35+.85*sw)*dop*.75;
       }}
-    }}
-    p=np;
+    }}p=np;
   }}
-  if(!hit){{
-    vec3 sv=floor(v*260.0);
-    col+=vec3(pow(hash(sv),26.0)*2.4);
-    float ring=exp(-abs(minR-1.18)*13.0);
-    col+=({c_hot})*ring*1.45;
-  }}
-  col=1.0-exp(-col*1.4);
-  gl_FragColor=vec4(pow(col,vec3(0.9)),1.0);
+  if(!hit){{col+=vec3(pow(h(floor(v*260.)),26.)*2.4)+({c_hot})*exp(-abs(minR-1.18)*13.)*1.45;}}
+  gl_FragColor=vec4(pow(1.-exp(-col*1.4),vec3(.9)),1);
 }}`;
 function sh(t,s){{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o;}}
-const prog=gl.createProgram();
-gl.attachShader(prog,sh(gl.VERTEX_SHADER,vs));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,fs));
-gl.linkProgram(prog);gl.useProgram(prog);
-const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
-gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
-const loc=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
-const uRes=gl.getUniformLocation(prog,'u_res'),uTime=gl.getUniformLocation(prog,'u_time'),uRot=gl.getUniformLocation(prog,'u_rot');
-let rx=0.15,ry=0.16,drag=false,px=0,py=0;
-addEventListener('pointerdown',e=>{{drag=true;px=e.clientX;py=e.clientY;}});
-addEventListener('pointerup',()=>{{drag=false;}});
-addEventListener('pointermove',e=>{{if(!drag)return;rx+=(e.clientX-px)*0.006;ry=Math.max(-0.65,Math.min(0.65,ry+(e.clientY-py)*0.005));px=e.clientX;py=e.clientY;}});
-function resize(){{const d=Math.min(devicePixelRatio,1.5);canvas.width=innerWidth*d;canvas.height=innerHeight*d;gl.viewport(0,0,canvas.width,canvas.height);}}
-addEventListener('resize',resize);resize();
-function loop(t){{requestAnimationFrame(loop);rx+=0.0018;gl.uniform2f(uRes,canvas.width,canvas.height);gl.uniform1f(uTime,t*0.001);gl.uniform2f(uRot,rx,ry);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}}
-requestAnimationFrame(loop);
+const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));
+gl.linkProgram(pr);gl.useProgram(pr);
+const bf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+const lc=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(lc);gl.vertexAttribPointer(lc,2,gl.FLOAT,false,0,0);
+const uR=gl.getUniformLocation(pr,'u_res'),uT=gl.getUniformLocation(pr,'u_time'),uO=gl.getUniformLocation(pr,'u_rot');
+let rx=.15,ry=.16,dr=false,px=0,py=0;
+addEventListener('pointerdown',e=>{{dr=true;px=e.clientX;py=e.clientY;}});
+addEventListener('pointerup',()=>{{dr=false;}});
+addEventListener('pointermove',e=>{{if(!dr)return;rx+=(e.clientX-px)*.006;ry=Math.max(-.65,Math.min(.65,ry+(e.clientY-py)*.005));px=e.clientX;py=e.clientY;}});
+function rs(){{const d=Math.min(devicePixelRatio,1.5);c.width=innerWidth*d;c.height=innerHeight*d;gl.viewport(0,0,c.width,c.height);}}
+addEventListener('resize',rs);rs();
+function lp(t){{requestAnimationFrame(lp);rx+=.0018;gl.uniform2f(uR,c.width,c.height);gl.uniform1f(uT,t*.001);gl.uniform2f(uO,rx,ry);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}}
+requestAnimationFrame(lp);
 </script></body></html>"""
 
         elif arch == 1:
@@ -1278,68 +1261,51 @@ def build_webgl_blackhole_scenes(n_variants: int = 420, seed: int = 2029):
             html = f"""<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>Realistic WebGL Black Hole</title>
 <style>body{{margin:0;overflow:hidden;background:#000;cursor:grab;}}canvas{{display:block;width:100vw;height:100vh;}}</style></head>
-<body><canvas id="c"></canvas>
-<script>
-const canvas=document.getElementById('c');
-const gl=canvas.getContext('webgl');
-const vs=`attribute vec2 p;void main(){{gl_Position=vec4(p,0.0,1.0);}}`;
-const fs=`precision highp float;
-uniform vec2 u_res,u_rot;uniform float u_time;
-float hash(vec3 p){{p=fract(p*0.3183+0.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}}
-float noise(vec3 x){{vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);
-return mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y);}}
-mat2 rot(float a){{float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}}
+<body><canvas id="c"></canvas><script>
+const c=document.getElementById('c'),gl=c.getContext('webgl');
+const vs=`attribute vec2 p;void main(){{gl_Position=vec4(p,0,1);}}`;
+const fs=`precision highp float;uniform vec2 u_res,u_rot;uniform float u_time;
+float h(vec3 p){{p=fract(p*.3183+.1)*17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}}
+float n(vec3 x){{vec3 i=floor(x),f=fract(x);f*=f*(3.-2.*f);return mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y);}}
+mat2 R(float a){{float s=sin(a),k=cos(a);return mat2(k,-s,s,k);}}
 void main(){{
-  vec2 uv=(gl_FragCoord.xy-0.5*u_res)/u_res.y;
-  vec3 ro=vec3(0.0,1.45,10.2),rd=normalize(vec3(uv,-1.55));
-  ro.yz*=rot(u_rot.y);rd.yz*=rot(u_rot.y);ro.xz*=rot(u_rot.x);rd.xz*=rot(u_rot.x);
-  vec3 p=ro,v=rd,col=vec3(0.0);float minR=99.0;bool hit=false;
-  for(int i=0;i<96;i++){{
+  vec2 uv=(gl_FragCoord.xy-.5*u_res)/u_res.y;
+  vec3 ro=vec3(0,1.45,10.2),rd=normalize(vec3(uv,-1.55));
+  ro.yz*=R(u_rot.y);rd.yz*=R(u_rot.y);ro.xz*=R(u_rot.x);rd.xz*=R(u_rot.x);
+  vec3 p=ro,v=rd,col=vec3(0);float minR=99.;bool hit=false;
+  for(int i=0;i<92;i++){{
     float r=length(p);minR=min(minR,r);
-    if(r<1.05){{hit=true;break;}}
-    if(r>22.0)break;
-    float dt=clamp(0.055*r,0.045,0.28);
-    v=normalize(v-p*(1.75/(r*r*r+0.02))*dt);
-    vec3 np=p+v*dt;
-    if(p.y*np.y<=0.0){{
+    if(r<1.05){{hit=true;break;}}if(r>22.)break;
+    float dt=clamp(.055*r,.045,.28);
+    v=normalize(v-p*(1.75/(r*r*r+.02))*dt);vec3 np=p+v*dt;
+    if(p.y*np.y<=0.){{
       vec3 hp=mix(p,np,p.y/(p.y-np.y));float hr=length(hp.xz);
       if(hr>1.55&&hr<5.8){{
-        float ang=atan(hp.z,hp.x)+u_time*1.4/pow(hr,0.65);
-        float sw=noise(vec3(cos(ang)*hr*2.2,sin(ang)*hr*2.2,hr*1.8));
-        float rings=0.6+0.4*sin(hr*9.0-u_time*1.8);
-        float band=smoothstep(1.55,1.95,hr)*smoothstep(5.8,2.5,hr);
-        float dop=0.55+0.65*clamp(hp.x/hr,-1.0,1.0);
-        vec3 dc=mix({c_warm},{c_hot},clamp(sw*0.7+0.5/hr,0.0,1.0));
-        col+=dc*band*(0.35+0.85*sw)*rings*dop*0.75;
+        float a=atan(hp.z,hp.x)+u_time*1.4/pow(hr,.65);
+        float sw=n(vec3(cos(a)*hr*2.2,sin(a)*hr*2.2,hr*1.8));
+        float b=smoothstep(1.55,1.95,hr)*smoothstep(5.8,2.5,hr)*(.6+.4*sin(hr*9.-u_time*1.8));
+        float dop=.55+.65*clamp(hp.x/hr,-1.,1.);
+        col+=mix({c_warm},{c_hot},clamp(sw*.7+.5/hr,0.,1.))*b*(.35+.85*sw)*dop*.75;
       }}
-    }}
-    p=np;
+    }}p=np;
   }}
-  if(!hit){{
-    vec3 sv=floor(v*260.0);
-    col+=vec3(pow(hash(sv),26.0)*2.4);
-    float ring=exp(-abs(minR-1.18)*13.0);
-    col+=({c_hot})*ring*1.45;
-  }}
-  col=1.0-exp(-col*1.4);
-  gl_FragColor=vec4(pow(col,vec3(0.9)),1.0);
+  if(!hit){{col+=vec3(pow(h(floor(v*260.)),26.)*2.4)+({c_hot})*exp(-abs(minR-1.18)*13.)*1.45;}}
+  gl_FragColor=vec4(pow(1.-exp(-col*1.4),vec3(.9)),1);
 }}`;
 function sh(t,s){{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o;}}
-const prog=gl.createProgram();
-gl.attachShader(prog,sh(gl.VERTEX_SHADER,vs));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,fs));
-gl.linkProgram(prog);gl.useProgram(prog);
-const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
-gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
-const loc=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
-const uRes=gl.getUniformLocation(prog,'u_res'),uTime=gl.getUniformLocation(prog,'u_time'),uRot=gl.getUniformLocation(prog,'u_rot');
-let rx=0.15,ry=0.16,drag=false,px=0,py=0;
-addEventListener('pointerdown',e=>{{drag=true;px=e.clientX;py=e.clientY;}});
-addEventListener('pointerup',()=>{{drag=false;}});
-addEventListener('pointermove',e=>{{if(!drag)return;rx+=(e.clientX-px)*0.006;ry=Math.max(-0.65,Math.min(0.65,ry+(e.clientY-py)*0.005));px=e.clientX;py=e.clientY;}});
-function resize(){{const d=Math.min(devicePixelRatio,1.5);canvas.width=innerWidth*d;canvas.height=innerHeight*d;gl.viewport(0,0,canvas.width,canvas.height);}}
-addEventListener('resize',resize);resize();
-function loop(t){{requestAnimationFrame(loop);rx+=0.0018;gl.uniform2f(uRes,canvas.width,canvas.height);gl.uniform1f(uTime,t*0.001);gl.uniform2f(uRot,rx,ry);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}}
-requestAnimationFrame(loop);
+const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));
+gl.linkProgram(pr);gl.useProgram(pr);
+const bf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+const lc=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(lc);gl.vertexAttribPointer(lc,2,gl.FLOAT,false,0,0);
+const uR=gl.getUniformLocation(pr,'u_res'),uT=gl.getUniformLocation(pr,'u_time'),uO=gl.getUniformLocation(pr,'u_rot');
+let rx=.15,ry=.16,dr=false,px=0,py=0;
+addEventListener('pointerdown',e=>{{dr=true;px=e.clientX;py=e.clientY;}});
+addEventListener('pointerup',()=>{{dr=false;}});
+addEventListener('pointermove',e=>{{if(!dr)return;rx+=(e.clientX-px)*.006;ry=Math.max(-.65,Math.min(.65,ry+(e.clientY-py)*.005));px=e.clientX;py=e.clientY;}});
+function rs(){{const d=Math.min(devicePixelRatio,1.5);c.width=innerWidth*d;c.height=innerHeight*d;gl.viewport(0,0,c.width,c.height);}}
+addEventListener('resize',rs);rs();
+function lp(t){{requestAnimationFrame(lp);rx+=.0018;gl.uniform2f(uR,c.width,c.height);gl.uniform1f(uT,t*.001);gl.uniform2f(uO,rx,ry);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}}
+requestAnimationFrame(lp);
 </script></body></html>"""
 
         elif arch == 1:
@@ -1860,22 +1826,22 @@ def main():
     os.makedirs("demos", exist_ok=True)
     os.makedirs("runs", exist_ok=True)
 
-    log("=== BUILDING UNIVERSE-LM-v5-1B 2048-CTX REALISTIC BLACK HOLE + SHADERS + TORNADO CHASER GAMEDEV CORPUS ===")
+    log("=== BUILDING UNIVERSE-LM-v5-1B 15M POLISH CORPUS (BLACK HOLE + TORNADO CHASER + REPLAY) ===")
     conv_raw = load_smoltalk_conversations(max_examples=2500)
-    conv_docs = [c for c in conv_raw if len(c) <= 750][:250]
-    identity_chat_docs = build_identity_and_chat_docs()
-    voxel_docs = build_voxel_threejs_scenes(n_variants=200, seed=2027)
-    blackhole_docs = build_webgl_blackhole_scenes(n_variants=420, seed=2029)
-    gamedev_docs = build_threejs_gamedev_scenes(n_variants=360, seed=2030)
-    threejs_replay = build_rich_threejs_scenes(n_variants=80, seed=2026)
+    conv_docs = [c for c in conv_raw if len(c) <= 750][:100]
+    identity_chat_docs = build_identity_and_chat_docs()[:260]
+    voxel_docs = build_voxel_threejs_scenes(n_variants=100, seed=2027)
+    blackhole_docs = build_webgl_blackhole_scenes(n_variants=240, seed=2029)
+    gamedev_docs = build_threejs_gamedev_scenes(n_variants=240, seed=2030)
+    threejs_replay = build_rich_threejs_scenes(n_variants=40, seed=2026)
 
-    # Disjoint Python Ghost-File edit_file tasks: 100 replay train ("tr") + 20 unseen QA ("eval")
-    train_tasks = _make_tasks(seed=101, n_tasks=100, name_prefix="tr")
+    # Disjoint Python Ghost-File edit_file tasks: 80 replay train ("tr") + 20 unseen QA ("eval")
+    train_tasks = _make_tasks(seed=101, n_tasks=80, name_prefix="tr")
     test_tasks = _make_tasks(seed=9999, n_tasks=20, name_prefix="eval")
     tool_docs = [f"USER: <effort:medium> {t['prompt']}\nASSISTANT:\n{t['completion']}" for t in train_tasks]
-    replay_docs = build_replay_docs()[:80]
+    replay_docs = build_replay_docs()[:60]
 
-    # Focused High-Signal Mix at max_seq_len=2048: Realistic Black Hole + 6 Shaders + Arrow-Key Tornado Chaser Games + Voxel/Chat Replay!
+    # Tight 15m Polish Mix (~1.25M tok/epoch -> full extra epoch on Tornado Chaser + Zero-Banding Black Hole + Replay!):
     all_docs = (
         (blackhole_docs * 2)
         + (gamedev_docs * 2)

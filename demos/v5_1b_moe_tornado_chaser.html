@@ -49,10 +49,18 @@ function animate(){
   if(keys['ArrowRight'])heading-=0.045;
   truck.rotation.y=heading;
   truck.position.x-=Math.sin(heading)*spd;truck.position.z-=Math.cos(heading)*spd;
- unkad(u u;
-  renderer.rotation.l+=0.0,Math.sin(t*0.2)*0.35,0.2);
-  }
- (animate=1.0+i*0.5;
+  radar.rotation.y+=0.12;
+  tornado.position.set(Math.sin(t*0.35)*22,0,Math.cos(t*0.28)*20-8);
+  rings.forEach((r,idx)=>{r.rotation.z=t*(2.5-idx*0.08);r.position.x=Math.sin(t*2+idx*0.5)*0.35;});
+  debris.forEach(d=>{d.a+=0.09;d.m.position.set(Math.cos(d.a)*d.r,d.h,Math.sin(d.a)*d.r);d.m.rotation.x+=0.1;});
+  const dist=truck.position.distanceTo(tornado.position);
+  if(dist>5.5&&dist<16)score+=1;
+  if(dist<4.5)hp=Math.max(0,hp-0.4);
+  flash.intensity=Math.random()>0.985?4.5:1.6;
+  scEl.textContent=score;dtEl.textContent=dist.toFixed(1);hpEl.textContent=Math.ceil(hp);
+  const camOff=new THREE.Vector3(Math.sin(heading)*10,5.2,Math.cos(heading)*10);
+  camera.position.lerp(truck.position.clone().add(camOff),0.12);
+  camera.lookAt(truck.position.x,1.8,truck.position.z);
   renderer.render(scene,camera);
 }
 animate();
