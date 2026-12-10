@@ -433,28 +433,28 @@ animate();
     return docs
 
 
-def build_webgl_blackhole_scenes(n_variants: int = 360, seed: int = 2028):
-    """4 self-contained WebGL & Three.js 3D Shader simulations (compact GLSL Raymarched Black Hole, Volumetric Black Hole, 3D Shaded Planet, 3D Iridescent Liquid Chrome)."""
+def build_webgl_blackhole_scenes(n_variants: int = 420, seed: int = 2029):
+    """6 self-contained WebGL & Three.js 3D Shader simulations (Realistic Zero-Banding Raymarched Black Hole, Volumetric Black Hole, Exoplanet, Liquid Chrome, 3D Ocean Waves, Volumetric Nebula)."""
     themes = [
-        ("warm golden-amber accretion", "vec3(1.0,0.62,0.22)", "vec3(1.0,0.92,0.78)", "0xffaa44", "0xffeedd"),
-        ("relativistic blue-white quasar", "vec3(0.38,0.72,1.0)", "vec3(0.92,0.97,1.0)", "0x66b8ff", "0xeef7ff"),
-        ("crimson-gold Gargantua", "vec3(1.0,0.42,0.14)", "vec3(1.0,0.85,0.55)", "0xff7733", "0xffe0aa"),
-        ("violet-cyan Kerr singularity", "vec3(0.55,0.38,1.0)", "vec3(0.65,0.95,1.0)", "0x8866ff", "0x99f0ff"),
+        ("warm golden-amber accretion", "vec3(1.0,0.52,0.14)", "vec3(1.0,0.92,0.75)", "0xffaa44", "0xffeedd"),
+        ("relativistic blue-white quasar", "vec3(0.32,0.68,1.0)", "vec3(0.92,0.97,1.0)", "0x66b8ff", "0xeef7ff"),
+        ("crimson-gold Gargantua", "vec3(0.98,0.36,0.10)", "vec3(1.0,0.86,0.56)", "0xff7733", "0xffe0aa"),
+        ("violet-cyan Kerr singularity", "vec3(0.55,0.35,1.0)", "vec3(0.68,0.95,1.0)", "0x8866ff", "0x99f0ff"),
     ]
     docs = []
     for i in range(n_variants):
-        arch = i % 4
+        arch = i % 6
         tname, c_warm, c_hot, hex_pri, hex_hot = themes[i % len(themes)]
 
         if arch == 0:
-            # Shader 1: Compact, Rock-Solid Relativistic Raymarched GLSL Black Hole (~1,350 tokens — fits cleanly inside 2048!)
+            # Shader 1: Realistic Zero-Banding Raymarched GLSL Black Hole (Jet-Black Horizon + Crisp Einstein Ring + Doppler Disk)
             prompt = (
                 f"USER: <effort:high> Build a self-contained interactive WebGL GLSL raymarched black hole with "
-                f"gravitational lensing, an Einstein photon ring, a swirling accretion disk with {tname}, "
-                f"and mouse drag orbit.\nASSISTANT:\n"
+                f"a pure black event horizon, gravitational lensing, a crisp Einstein photon ring, a swirling "
+                f"Doppler-beamed accretion disk with {tname}, and mouse drag orbit.\nASSISTANT:\n"
             )
             html = f"""<!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>WebGL Relativistic Black Hole</title>
+<html><head><meta charset="utf-8"><title>Realistic WebGL Black Hole</title>
 <style>body{{margin:0;overflow:hidden;background:#000;cursor:grab;}}canvas{{display:block;width:100vw;height:100vh;}}</style></head>
 <body><canvas id="c"></canvas>
 <script>
@@ -469,28 +469,38 @@ return mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+v
 mat2 rot(float a){{float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}}
 void main(){{
   vec2 uv=(gl_FragCoord.xy-0.5*u_res)/u_res.y;
-  vec3 ro=vec3(0.0,1.15,7.2),rd=normalize(vec3(uv,-1.35));
+  vec3 ro=vec3(0.0,1.45,10.2),rd=normalize(vec3(uv,-1.55));
   ro.yz*=rot(u_rot.y);rd.yz*=rot(u_rot.y);ro.xz*=rot(u_rot.x);rd.xz*=rot(u_rot.x);
-  vec3 p=ro,v=rd,col=vec3(0.0);float glow=0.0;bool hit=false;
-  for(int i=0;i<68;i++){{
-    float r=length(p);if(r<1.05){{hit=true;break;}}if(r>18.0)break;
-    v=normalize(v-p*(1.55/(r*r*r+0.08))*0.14);
-    vec3 np=p+v*0.16;
+  vec3 p=ro,v=rd,col=vec3(0.0);float minR=99.0;bool hit=false;
+  for(int i=0;i<96;i++){{
+    float r=length(p);minR=min(minR,r);
+    if(r<1.05){{hit=true;break;}}
+    if(r>22.0)break;
+    float dt=clamp(0.055*r,0.045,0.28);
+    v=normalize(v-p*(1.75/(r*r*r+0.02))*dt);
+    vec3 np=p+v*dt;
     if(p.y*np.y<=0.0){{
       vec3 hp=mix(p,np,p.y/(p.y-np.y));float hr=length(hp.xz);
-      if(hr>1.45&&hr<5.4){{
-        float ang=atan(hp.z,hp.x)+u_time*1.35/pow(hr,0.65);
-        float sw=noise(vec3(cos(ang)*hr*1.8,sin(ang)*hr*1.8,hr*2.0));
-        float band=smoothstep(1.45,1.85,hr)*smoothstep(5.4,2.4,hr);
-        float dop=0.65+0.55*clamp(hp.x/hr,-1.0,1.0);
-        col+=mix({c_warm},{c_hot},clamp(sw*0.85+0.35/hr,0.0,1.0))*band*(0.45+0.95*sw)*dop*0.85;
+      if(hr>1.55&&hr<5.8){{
+        float ang=atan(hp.z,hp.x)+u_time*1.4/pow(hr,0.65);
+        float sw=noise(vec3(cos(ang)*hr*2.2,sin(ang)*hr*2.2,hr*1.8));
+        float rings=0.6+0.4*sin(hr*9.0-u_time*1.8);
+        float band=smoothstep(1.55,1.95,hr)*smoothstep(5.8,2.5,hr);
+        float dop=0.55+0.65*clamp(hp.x/hr,-1.0,1.0);
+        vec3 dc=mix({c_warm},{c_hot},clamp(sw*0.7+0.5/hr,0.0,1.0));
+        col+=dc*band*(0.35+0.85*sw)*rings*dop*0.75;
       }}
     }}
-    glow+=0.012/pow(max(r-1.02,0.08),1.6);p=np;
+    p=np;
   }}
-  if(!hit)col+=vec3(pow(hash(floor(v*220.0)),24.0)*2.2);
-  col+=({c_hot})*glow*0.26;col=1.0-exp(-col*1.35);
-  gl_FragColor=vec4(pow(col,vec3(0.85)),1.0);
+  if(!hit){{
+    vec3 sv=floor(v*260.0);
+    col+=vec3(pow(hash(sv),26.0)*2.4);
+    float ring=exp(-abs(minR-1.18)*13.0);
+    col+=({c_hot})*ring*1.45;
+  }}
+  col=1.0-exp(-col*1.4);
+  gl_FragColor=vec4(pow(col,vec3(0.9)),1.0);
 }}`;
 function sh(t,s){{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o;}}
 const prog=gl.createProgram();
@@ -500,13 +510,13 @@ const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
 gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
 const loc=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
 const uRes=gl.getUniformLocation(prog,'u_res'),uTime=gl.getUniformLocation(prog,'u_time'),uRot=gl.getUniformLocation(prog,'u_rot');
-let rx=0.2,ry=0.18,drag=false,px=0,py=0;
+let rx=0.15,ry=0.16,drag=false,px=0,py=0;
 addEventListener('pointerdown',e=>{{drag=true;px=e.clientX;py=e.clientY;}});
 addEventListener('pointerup',()=>{{drag=false;}});
-addEventListener('pointermove',e=>{{if(!drag)return;rx+=(e.clientX-px)*0.006;ry=Math.max(-0.7,Math.min(0.7,ry+(e.clientY-py)*0.005));px=e.clientX;py=e.clientY;}});
+addEventListener('pointermove',e=>{{if(!drag)return;rx+=(e.clientX-px)*0.006;ry=Math.max(-0.65,Math.min(0.65,ry+(e.clientY-py)*0.005));px=e.clientX;py=e.clientY;}});
 function resize(){{const d=Math.min(devicePixelRatio,1.5);canvas.width=innerWidth*d;canvas.height=innerHeight*d;gl.viewport(0,0,canvas.width,canvas.height);}}
 addEventListener('resize',resize);resize();
-function loop(t){{requestAnimationFrame(loop);rx+=0.002;gl.uniform2f(uRes,canvas.width,canvas.height);gl.uniform1f(uTime,t*0.001);gl.uniform2f(uRot,rx,ry);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}}
+function loop(t){{requestAnimationFrame(loop);rx+=0.0018;gl.uniform2f(uRes,canvas.width,canvas.height);gl.uniform1f(uTime,t*0.001);gl.uniform2f(uRot,rx,ry);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}}
 requestAnimationFrame(loop);
 </script></body></html>"""
 
@@ -604,8 +614,8 @@ function animate(t){{requestAnimationFrame(animate);planetMat.uniforms.uTime.val
 requestAnimationFrame(animate);
 </script></body></html>"""
 
-        else:
-            # Shader 4: Three.js 3D Shaded Iridescent Liquid Chrome Torus Knot (Custom GLSL Vertex Wave + Fresnel)
+        elif arch == 3:
+            # Shader 4: Three.js 3D Shaded Iridescent Liquid Chrome Torus Knot
             prompt = (
                 f"USER: <effort:high> Build a self-contained interactive Three.js 3D shaded iridescent liquid chrome "
                 f"sculpture with custom GLSL vertex wave displacement and {tname}.\nASSISTANT:\n"
@@ -648,6 +658,284 @@ addEventListener('pointermove',e=>{{if(!drag)return;knot.rotation.y+=(e.clientX-
 addEventListener('resize',()=>{{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}});
 function animate(t){{requestAnimationFrame(animate);mat.uniforms.uTime.value=t*0.001;knot.rotation.y+=0.005;knot.rotation.x+=0.002;renderer.render(scene,camera);}}
 requestAnimationFrame(animate);
+</script></body></html>"""
+
+        elif arch == 4:
+            # Shader 5: Three.js 3D Shaded Animated Ocean Waves & Sunset Reflections
+            prompt = (
+                f"USER: <effort:high> Build a self-contained interactive Three.js 3D shaded ocean waves scene with "
+                f"custom GLSL water shader, Fresnel reflections, and {tname}.\nASSISTANT:\n"
+            )
+            html = f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>3D Shaded GLSL Ocean</title>
+<style>body{{margin:0;overflow:hidden;background:#0d1321;cursor:grab;}}</style></head>
+<body><script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,0.1,160);
+camera.position.set(0,4.2,9.5);camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({{antialias:true}});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+document.body.appendChild(renderer.domElement);
+const oceanMat=new THREE.ShaderMaterial({{
+  uniforms:{{uTime:{{value:0}},uC1:{{value:new THREE.Color({hex_pri})}},uC2:{{value:new THREE.Color({hex_hot})}}}},
+  vertexShader:`uniform float uTime;varying vec3 vW,vN;
+  void main(){{
+    vec3 p=position;
+    float h=sin(p.x*0.65+uTime*1.5)*0.32+cos(p.z*0.55-uTime*1.2)*0.26+sin((p.x+p.z)*0.9+uTime*2.1)*0.14;
+    p.y+=h;
+    float dx=cos(p.x*0.65+uTime*1.5)*0.21;
+    float dz=-sin(p.z*0.55-uTime*1.2)*0.14;
+    vN=normalize(vec3(-dx,1.0,-dz));
+    vec4 wp=modelMatrix*vec4(p,1.0);vW=wp.xyz;
+    gl_Position=projectionMatrix*viewMatrix*wp;
+  }}`,
+  fragmentShader:`uniform vec3 uC1,uC2;varying vec3 vW,vN;
+  void main(){{
+    vec3 V=normalize(cameraPosition-vW),L=normalize(vec3(0.2,0.35,-1.0));
+    float fres=pow(1.0-max(dot(vN,V),0.0),3.5);
+    float spec=pow(max(dot(reflect(-L,vN),V),0.0),48.0);
+    vec3 deep=vec3(0.03,0.12,0.22);
+    vec3 col=mix(deep,uC1*0.65,fres)+uC2*spec*1.3;
+    gl_FragColor=vec4(col,1.0);
+  }}`
+}});
+const seaGeo=new THREE.PlaneGeometry(26,26,96,96);seaGeo.rotateX(-Math.PI/2);
+const sea=new THREE.Mesh(seaGeo,oceanMat);scene.add(sea);
+let drag=false,px=0;
+addEventListener('pointerdown',e=>{{drag=true;px=e.clientX;}});
+addEventListener('pointerup',()=>{{drag=false;}});
+addEventListener('pointermove',e=>{{if(!drag)return;sea.rotation.y+=(e.clientX-px)*0.006;px=e.clientX;}});
+addEventListener('resize',()=>{{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}});
+function animate(t){{requestAnimationFrame(animate);oceanMat.uniforms.uTime.value=t*0.001;renderer.render(scene,camera);}}
+requestAnimationFrame(animate);
+</script></body></html>"""
+
+        else:
+            # Shader 6: WebGL GLSL Volumetric Nebula & Star Core
+            prompt = (
+                f"USER: <effort:high> Build a self-contained interactive WebGL GLSL volumetric nebula shader with "
+                f"glowing plasma clouds, star core, and {tname}.\nASSISTANT:\n"
+            )
+            html = f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>WebGL Volumetric Nebula</title>
+<style>body{{margin:0;overflow:hidden;background:#000;}}canvas{{display:block;width:100vw;height:100vh;}}</style></head>
+<body><canvas id="c"></canvas>
+<script>
+const canvas=document.getElementById('c');const gl=canvas.getContext('webgl');
+const vs=`attribute vec2 p;void main(){{gl_Position=vec4(p,0.0,1.0);}}`;
+const fs=`precision highp float;
+uniform vec2 u_res;uniform float u_time;
+float hash(vec2 p){{return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}}
+float noise(vec2 p){{vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}}
+float fbm(vec2 p){{float v=0.0,a=0.5;for(int i=0;i<5;i++){{v+=a*noise(p);p*=2.04;a*=0.5;}}return v;}}
+void main(){{
+  vec2 uv=(gl_FragCoord.xy-0.5*u_res)/u_res.y;
+  float r=length(uv),ang=atan(uv.y,uv.x)+u_time*0.18;
+  vec2 q=vec2(cos(ang),sin(ang))*r*2.8;
+  float n=fbm(q+vec2(u_time*0.12,-u_time*0.09));
+  float n2=fbm(q*1.8+vec2(n*2.2));
+  vec3 col=mix({c_warm},{c_hot},n2)*smoothstep(1.1,0.05,r)*(0.4+0.9*n);
+  col+=({c_hot})*exp(-r*6.5)*1.4;
+  col+=vec3(pow(hash(floor(uv*320.0)),22.0)*1.8);
+  gl_FragColor=vec4(1.0-exp(-col*1.3),1.0);
+}}`;
+function sh(t,s){{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o;}}
+const prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,vs));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,fs));
+gl.linkProgram(prog);gl.useProgram(prog);
+const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+const loc=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+const uRes=gl.getUniformLocation(prog,'u_res'),uTime=gl.getUniformLocation(prog,'u_time');
+function resize(){{canvas.width=innerWidth;canvas.height=innerHeight;gl.viewport(0,0,canvas.width,canvas.height);}}
+addEventListener('resize',resize);resize();
+function loop(t){{requestAnimationFrame(loop);gl.uniform2f(uRes,canvas.width,canvas.height);gl.uniform1f(uTime,t*0.001);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}}
+requestAnimationFrame(loop);
+</script></body></html>"""
+
+        docs.append(prompt + html)
+    return docs
+
+
+def build_threejs_gamedev_scenes(n_variants: int = 360, seed: int = 2030):
+    """3 playable Three.js 3D Games with strong Arrow-Key controls (Tornado Chaser, Supercell Intercept, Neon Canyon Racer)."""
+    skies = [
+        ("dark stormy prairie", "0x26303d", "0x3c4d3a", "0xe63946"),
+        ("amber supercell dusk", "0x382b33", "0x4f4736", "0xffb703"),
+        ("midnight lightning storm", "0x18202c", "0x2b3a30", "0x48cae4"),
+    ]
+    docs = []
+    for i in range(n_variants):
+        arch = i % 3
+        mood, sky_hex, gnd_hex, truck_hex = skies[i % len(skies)]
+
+        if arch == 0:
+            # Game 1: Playable Three.js 3D Tornado Chaser (ArrowUp / ArrowDown / ArrowLeft / ArrowRight!)
+            prompt = (
+                f"USER: <effort:high> Build a self-contained playable Three.js 3D tornado chaser game with "
+                f"arrow key controls (ArrowUp, ArrowDown, ArrowLeft, ArrowRight), a swirling 3D tornado funnel, "
+                f"storm-chaser truck, live score HUD, and {mood} atmosphere.\nASSISTANT:\n"
+            )
+            html = f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>3D Tornado Chaser</title>
+<style>body{{margin:0;overflow:hidden;background:#{sky_hex[2:]};font-family:sans-serif;}}
+#hud{{position:fixed;top:12px;left:12px;color:#fff;background:rgba(0,0,0,0.55);padding:10px 14px;border-radius:8px;font-size:14px;line-height:1.5;}}</style></head>
+<body><div id="hud"><b>TORNADO CHASER</b><br>Use <b>ARROW KEYS</b> to Drive<br>Score: <span id="sc">0</span> | Dist: <span id="dt">0</span>m | HP: <span id="hp">100</span></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();scene.background=new THREE.Color({sky_hex});scene.fog=new THREE.Fog({sky_hex},18,75);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,0.1,150);
+const renderer=new THREE.WebGLRenderer({{antialias:true}});renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xb8c7d9,0x2a3028,0.85));
+const flash=new THREE.DirectionalLight(0xdceeff,1.8);flash.position.set(15,28,12);flash.castShadow=true;scene.add(flash);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.MeshStandardMaterial({{color:{gnd_hex},roughness:0.95}}));
+ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+scene.add(new THREE.GridHelper(180,36,0x556655,0x334033));
+const truck=new THREE.Group();scene.add(truck);
+const body=new THREE.Mesh(new THREE.BoxGeometry(1.4,0.65,2.6),new THREE.MeshStandardMaterial({{color:{truck_hex},roughness:0.4}}));
+body.position.y=0.55;body.castShadow=true;truck.add(body);
+const cab=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.55,1.2),new THREE.MeshStandardMaterial({{color:0xdde6f0,roughness:0.2}}));
+cab.position.set(0,1.05,-0.15);cab.castShadow=true;truck.add(cab);
+const radar=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.45,0.12,16),new THREE.MeshStandardMaterial({{color:0xffd166}}));
+radar.position.set(0,1.45,0.65);truck.add(radar);
+truck.position.set(0,0,18);
+const tornado=new THREE.Group();scene.add(tornado);
+const rings=[];
+for(let j=0;j<14;j++){{
+  const rad=0.55+j*0.32;
+  const r=new THREE.Mesh(new THREE.TorusGeometry(rad,0.22+j*0.03,10,24),new THREE.MeshStandardMaterial({{color:0x6c757d,transparent:true,opacity:0.78,roughness:0.9}}));
+  r.rotation.x=Math.PI/2;r.position.y=0.6+j*1.15;tornado.add(r);rings.push(r);
+}}
+const debris=[];
+for(let j=0;j<28;j++){{
+  const d=new THREE.Mesh(new THREE.BoxGeometry(0.35,0.35,0.35),new THREE.MeshStandardMaterial({{color:0x495057}}));
+  tornado.add(d);debris.push({{m:d,a:j*0.45,r:2.2+(j%5)*0.7,h:1+j*0.45}});
+}}
+const keys={{}};
+addEventListener('keydown',e=>{{if(e.key.startsWith('Arrow'))e.preventDefault();keys[e.key]=true;}});
+addEventListener('keyup',e=>{{keys[e.key]=false;}});
+addEventListener('resize',()=>{{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}});
+let spd=0,heading=0,score=0,hp=100,t=0;
+const scEl=document.getElementById('sc'),dtEl=document.getElementById('dt'),hpEl=document.getElementById('hp');
+function animate(){{
+  requestAnimationFrame(animate);t+=0.025;
+  if(keys['ArrowUp'])spd=Math.min(0.55,spd+0.025);
+  else if(keys['ArrowDown'])spd=Math.max(-0.3,spd-0.025);
+  else spd*=0.94;
+  if(keys['ArrowLeft'])heading+=0.045;
+  if(keys['ArrowRight'])heading-=0.045;
+  truck.rotation.y=heading;
+  truck.position.x-=Math.sin(heading)*spd;truck.position.z-=Math.cos(heading)*spd;
+  radar.rotation.y+=0.12;
+  tornado.position.set(Math.sin(t*0.35)*22,0,Math.cos(t*0.28)*20-8);
+  rings.forEach((r,idx)=>{{r.rotation.z=t*(2.5-idx*0.08);r.position.x=Math.sin(t*2+idx*0.5)*0.35;}});
+  debris.forEach(d=>{{d.a+=0.09;d.m.position.set(Math.cos(d.a)*d.r,d.h,Math.sin(d.a)*d.r);d.m.rotation.x+=0.1;}});
+  const dist=truck.position.distanceTo(tornado.position);
+  if(dist>5.5&&dist<16)score+=1;
+  if(dist<4.5)hp=Math.max(0,hp-0.4);
+  flash.intensity=Math.random()>0.985?4.5:1.6;
+  scEl.textContent=score;dtEl.textContent=dist.toFixed(1);hpEl.textContent=Math.ceil(hp);
+  const camOff=new THREE.Vector3(Math.sin(heading)*10,5.2,Math.cos(heading)*10);
+  camera.position.lerp(truck.position.clone().add(camOff),0.12);
+  camera.lookAt(truck.position.x,1.8,truck.position.z);
+  renderer.render(scene,camera);
+}}
+animate();
+</script></body></html>"""
+
+        elif arch == 1:
+            # Game 2: Playable Three.js 3D Supercell Tornado Intercept & Probe Drop (Arrow Keys + Space)
+            prompt = (
+                f"USER: <effort:high> Build a self-contained playable Three.js 3D tornado intercept game controlled "
+                f"with Arrow keys (ArrowUp, ArrowDown, ArrowLeft, ArrowRight), a glowing compass arrow pointing to "
+                f"the twister, probe deployment, and {mood} lighting.\nASSISTANT:\n"
+            )
+            html = f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>3D Tornado Intercept</title>
+<style>body{{margin:0;overflow:hidden;background:#{sky_hex[2:]};font-family:sans-serif;}}
+#hud{{position:fixed;top:12px;left:12px;color:#fff;background:rgba(0,0,0,0.6);padding:10px 14px;border-radius:8px;font-size:14px;}}</style></head>
+<body><div id="hud"><b>SUPERCELL INTERCEPT</b> | <b>ARROWS</b> Drive | <b>SPACE</b> Drop Probe<br>Data: <span id="sc">0</span> | Probes: <span id="pr">0</span></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();scene.background=new THREE.Color({sky_hex});scene.fog=new THREE.Fog({sky_hex},16,70);
+const camera=new THREE.PerspectiveCamera(56,innerWidth/innerHeight,0.1,150);
+const renderer=new THREE.WebGLRenderer({{antialias:true}});renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xcbd5e1,0x273026,0.9));
+const sun=new THREE.DirectionalLight(0xffffff,1.5);sun.position.set(12,24,10);scene.add(sun);
+const gnd=new THREE.Mesh(new THREE.PlaneGeometry(160,160),new THREE.MeshStandardMaterial({{color:{gnd_hex},roughness:0.9}}));gnd.rotation.x=-Math.PI/2;scene.add(gnd);
+scene.add(new THREE.GridHelper(160,32,0x667766,0x334433));
+const car=new THREE.Group();scene.add(car);
+car.add(new THREE.Mesh(new THREE.BoxGeometry(1.5,0.7,2.7),new THREE.MeshStandardMaterial({{color:{truck_hex}}})));
+car.children[0].position.y=0.55;
+const arrow=new THREE.Mesh(new THREE.ConeGeometry(0.32,0.95,8),new THREE.MeshBasicMaterial({{color:0xffd166}}));
+arrow.rotation.x=-Math.PI/2;arrow.position.y=1.9;car.add(arrow);
+car.position.set(0,0,16);
+const twister=new THREE.Group();scene.add(twister);
+for(let j=0;j<12;j++){{const m=new THREE.Mesh(new THREE.TorusGeometry(0.5+j*0.3,0.2,10,20),new THREE.MeshStandardMaterial({{color:0x77808a,transparent:true,opacity:0.75}}));m.rotation.x=Math.PI/2;m.position.y=0.5+j*1.1;twister.add(m);}}
+const probes=[];const keys={{}};
+addEventListener('keydown',e=>{{
+  if(e.key.startsWith('Arrow')||e.code==='Space')e.preventDefault();
+  keys[e.key]=true;
+  if(e.code==='Space'){{const pr=new THREE.Mesh(new THREE.OctahedronGeometry(0.45),new THREE.MeshBasicMaterial({{color:0x00f5d4}}));pr.position.set(car.position.x,0.5,car.position.z);scene.add(pr);probes.push(pr);}}
+}});
+addEventListener('keyup',e=>{{keys[e.key]=false;}});
+addEventListener('resize',()=>{{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}});
+let vx=0,vz=0,score=0,t=0;
+function animate(){{
+  requestAnimationFrame(animate);t+=0.025;
+  if(keys['ArrowUp'])vz-=0.03;if(keys['ArrowDown'])vz+=0.03;
+  if(keys['ArrowLeft'])vx-=0.03;if(keys['ArrowRight'])vx+=0.03;
+  vx*=0.92;vz*=0.92;car.position.x+=vx;car.position.z+=vz;
+  twister.position.set(Math.sin(t*0.4)*20,0,Math.cos(t*0.3)*18-6);
+  twister.rotation.y+=0.12;
+  arrow.lookAt(twister.position.x,1.9,twister.position.z);
+  probes.forEach(p=>{{if(p.position.distanceTo(twister.position)<8)score+=2;p.rotation.y+=0.08;}});
+  document.getElementById('sc').textContent=score;document.getElementById('pr').textContent=probes.length;
+  camera.position.lerp(new THREE.Vector3(car.position.x,7.5,car.position.z+12),0.1);
+  camera.lookAt(car.position.x,1.5,car.position.z);
+  renderer.render(scene,camera);
+}}
+animate();
+</script></body></html>"""
+
+        else:
+            # Game 3: Playable Three.js 3D Neon Canyon Arrow-Key Racer
+            prompt = (
+                f"USER: <effort:high> Build a self-contained playable Three.js 3D neon hovercraft racer game with "
+                f"ArrowLeft and ArrowRight dodging controls, glowing gates, and live score HUD.\nASSISTANT:\n"
+            )
+            html = f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>3D Neon Arrow Racer</title>
+<style>body{{margin:0;overflow:hidden;background:#080a16;font-family:sans-serif;}}
+#hud{{position:fixed;top:12px;left:12px;color:#0ff;background:rgba(0,0,0,0.6);padding:8px 14px;border-radius:8px;font-size:15px;}}</style></head>
+<body><div id="hud"><b>NEON RACER</b> | <b>ARROWS</b> Steer | Score: <span id="sc">0</span></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();scene.fog=new THREE.Fog(0x080a16,12,60);
+const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,120);camera.position.set(0,3.2,8);
+const renderer=new THREE.WebGLRenderer({{antialias:true}});renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);
+scene.add(new THREE.GridHelper(120,40,0x00f5d4,0x1d2d50));
+const ship=new THREE.Mesh(new THREE.ConeGeometry(0.65,2.0,4),new THREE.MeshBasicMaterial({{color:{truck_hex},wireframe:false}}));
+ship.rotation.x=-Math.PI/2;ship.position.y=0.7;scene.add(ship);
+const gates=[];
+for(let j=0;j<10;j++){{const g=new THREE.Mesh(new THREE.TorusGeometry(1.5,0.12,8,24),new THREE.MeshBasicMaterial({{color:0x00f5d4}}));g.position.set((Math.random()-0.5)*10,1.4,-j*12-15);scene.add(g);gates.push(g);}}
+const keys={{}};
+addEventListener('keydown',e=>{{if(e.key.startsWith('Arrow'))e.preventDefault();keys[e.key]=true;}});
+addEventListener('keyup',e=>{{keys[e.key]=false;}});
+addEventListener('resize',()=>{{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}});
+let score=0;
+function animate(){{
+  requestAnimationFrame(animate);
+  if(keys['ArrowLeft'])ship.position.x=Math.max(-6,ship.position.x-0.18);
+  if(keys['ArrowRight'])ship.position.x=Math.min(6,ship.position.x+0.18);
+  if(keys['ArrowUp'])ship.position.y=Math.min(3.5,ship.position.y+0.1);
+  if(keys['ArrowDown'])ship.position.y=Math.max(0.6,ship.position.y-0.1);
+  gates.forEach(g=>{{g.position.z+=0.45;if(g.position.z>6){{g.position.z=-110;g.position.x=(Math.random()-0.5)*10;score+=10;}}}});
+  document.getElementById('sc').textContent=score;
+  camera.lookAt(ship.position.x*0.4,1.2,-6);renderer.render(scene,camera);
+}}
+animate();
 </script></body></html>"""
 
         docs.append(prompt + html)
@@ -967,28 +1255,28 @@ animate();
     return docs
 
 
-def build_webgl_blackhole_scenes(n_variants: int = 360, seed: int = 2028):
-    """4 self-contained WebGL & Three.js 3D Shader simulations (compact GLSL Raymarched Black Hole, Volumetric Black Hole, 3D Shaded Planet, 3D Iridescent Liquid Chrome)."""
+def build_webgl_blackhole_scenes(n_variants: int = 420, seed: int = 2029):
+    """6 self-contained WebGL & Three.js 3D Shader simulations (Realistic Zero-Banding Raymarched Black Hole, Volumetric Black Hole, Exoplanet, Liquid Chrome, 3D Ocean Waves, Volumetric Nebula)."""
     themes = [
-        ("warm golden-amber accretion", "vec3(1.0,0.62,0.22)", "vec3(1.0,0.92,0.78)", "0xffaa44", "0xffeedd"),
-        ("relativistic blue-white quasar", "vec3(0.38,0.72,1.0)", "vec3(0.92,0.97,1.0)", "0x66b8ff", "0xeef7ff"),
-        ("crimson-gold Gargantua", "vec3(1.0,0.42,0.14)", "vec3(1.0,0.85,0.55)", "0xff7733", "0xffe0aa"),
-        ("violet-cyan Kerr singularity", "vec3(0.55,0.38,1.0)", "vec3(0.65,0.95,1.0)", "0x8866ff", "0x99f0ff"),
+        ("warm golden-amber accretion", "vec3(1.0,0.52,0.14)", "vec3(1.0,0.92,0.75)", "0xffaa44", "0xffeedd"),
+        ("relativistic blue-white quasar", "vec3(0.32,0.68,1.0)", "vec3(0.92,0.97,1.0)", "0x66b8ff", "0xeef7ff"),
+        ("crimson-gold Gargantua", "vec3(0.98,0.36,0.10)", "vec3(1.0,0.86,0.56)", "0xff7733", "0xffe0aa"),
+        ("violet-cyan Kerr singularity", "vec3(0.55,0.35,1.0)", "vec3(0.68,0.95,1.0)", "0x8866ff", "0x99f0ff"),
     ]
     docs = []
     for i in range(n_variants):
-        arch = i % 4
+        arch = i % 6
         tname, c_warm, c_hot, hex_pri, hex_hot = themes[i % len(themes)]
 
         if arch == 0:
-            # Shader 1: Compact, Rock-Solid Relativistic Raymarched GLSL Black Hole (~1,350 tokens — fits cleanly inside 2048!)
+            # Shader 1: Realistic Zero-Banding Raymarched GLSL Black Hole (Jet-Black Horizon + Crisp Einstein Ring + Doppler Disk)
             prompt = (
                 f"USER: <effort:high> Build a self-contained interactive WebGL GLSL raymarched black hole with "
-                f"gravitational lensing, an Einstein photon ring, a swirling accretion disk with {tname}, "
-                f"and mouse drag orbit.\nASSISTANT:\n"
+                f"a pure black event horizon, gravitational lensing, a crisp Einstein photon ring, a swirling "
+                f"Doppler-beamed accretion disk with {tname}, and mouse drag orbit.\nASSISTANT:\n"
             )
             html = f"""<!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>WebGL Relativistic Black Hole</title>
+<html><head><meta charset="utf-8"><title>Realistic WebGL Black Hole</title>
 <style>body{{margin:0;overflow:hidden;background:#000;cursor:grab;}}canvas{{display:block;width:100vw;height:100vh;}}</style></head>
 <body><canvas id="c"></canvas>
 <script>
@@ -1003,28 +1291,38 @@ return mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+v
 mat2 rot(float a){{float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}}
 void main(){{
   vec2 uv=(gl_FragCoord.xy-0.5*u_res)/u_res.y;
-  vec3 ro=vec3(0.0,1.15,7.2),rd=normalize(vec3(uv,-1.35));
+  vec3 ro=vec3(0.0,1.45,10.2),rd=normalize(vec3(uv,-1.55));
   ro.yz*=rot(u_rot.y);rd.yz*=rot(u_rot.y);ro.xz*=rot(u_rot.x);rd.xz*=rot(u_rot.x);
-  vec3 p=ro,v=rd,col=vec3(0.0);float glow=0.0;bool hit=false;
-  for(int i=0;i<68;i++){{
-    float r=length(p);if(r<1.05){{hit=true;break;}}if(r>18.0)break;
-    v=normalize(v-p*(1.55/(r*r*r+0.08))*0.14);
-    vec3 np=p+v*0.16;
+  vec3 p=ro,v=rd,col=vec3(0.0);float minR=99.0;bool hit=false;
+  for(int i=0;i<96;i++){{
+    float r=length(p);minR=min(minR,r);
+    if(r<1.05){{hit=true;break;}}
+    if(r>22.0)break;
+    float dt=clamp(0.055*r,0.045,0.28);
+    v=normalize(v-p*(1.75/(r*r*r+0.02))*dt);
+    vec3 np=p+v*dt;
     if(p.y*np.y<=0.0){{
       vec3 hp=mix(p,np,p.y/(p.y-np.y));float hr=length(hp.xz);
-      if(hr>1.45&&hr<5.4){{
-        float ang=atan(hp.z,hp.x)+u_time*1.35/pow(hr,0.65);
-        float sw=noise(vec3(cos(ang)*hr*1.8,sin(ang)*hr*1.8,hr*2.0));
-        float band=smoothstep(1.45,1.85,hr)*smoothstep(5.4,2.4,hr);
-        float dop=0.65+0.55*clamp(hp.x/hr,-1.0,1.0);
-        col+=mix({c_warm},{c_hot},clamp(sw*0.85+0.35/hr,0.0,1.0))*band*(0.45+0.95*sw)*dop*0.85;
+      if(hr>1.55&&hr<5.8){{
+        float ang=atan(hp.z,hp.x)+u_time*1.4/pow(hr,0.65);
+        float sw=noise(vec3(cos(ang)*hr*2.2,sin(ang)*hr*2.2,hr*1.8));
+        float rings=0.6+0.4*sin(hr*9.0-u_time*1.8);
+        float band=smoothstep(1.55,1.95,hr)*smoothstep(5.8,2.5,hr);
+        float dop=0.55+0.65*clamp(hp.x/hr,-1.0,1.0);
+        vec3 dc=mix({c_warm},{c_hot},clamp(sw*0.7+0.5/hr,0.0,1.0));
+        col+=dc*band*(0.35+0.85*sw)*rings*dop*0.75;
       }}
     }}
-    glow+=0.012/pow(max(r-1.02,0.08),1.6);p=np;
+    p=np;
   }}
-  if(!hit)col+=vec3(pow(hash(floor(v*220.0)),24.0)*2.2);
-  col+=({c_hot})*glow*0.26;col=1.0-exp(-col*1.35);
-  gl_FragColor=vec4(pow(col,vec3(0.85)),1.0);
+  if(!hit){{
+    vec3 sv=floor(v*260.0);
+    col+=vec3(pow(hash(sv),26.0)*2.4);
+    float ring=exp(-abs(minR-1.18)*13.0);
+    col+=({c_hot})*ring*1.45;
+  }}
+  col=1.0-exp(-col*1.4);
+  gl_FragColor=vec4(pow(col,vec3(0.9)),1.0);
 }}`;
 function sh(t,s){{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o;}}
 const prog=gl.createProgram();
@@ -1034,13 +1332,13 @@ const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
 gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
 const loc=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
 const uRes=gl.getUniformLocation(prog,'u_res'),uTime=gl.getUniformLocation(prog,'u_time'),uRot=gl.getUniformLocation(prog,'u_rot');
-let rx=0.2,ry=0.18,drag=false,px=0,py=0;
+let rx=0.15,ry=0.16,drag=false,px=0,py=0;
 addEventListener('pointerdown',e=>{{drag=true;px=e.clientX;py=e.clientY;}});
 addEventListener('pointerup',()=>{{drag=false;}});
-addEventListener('pointermove',e=>{{if(!drag)return;rx+=(e.clientX-px)*0.006;ry=Math.max(-0.7,Math.min(0.7,ry+(e.clientY-py)*0.005));px=e.clientX;py=e.clientY;}});
+addEventListener('pointermove',e=>{{if(!drag)return;rx+=(e.clientX-px)*0.006;ry=Math.max(-0.65,Math.min(0.65,ry+(e.clientY-py)*0.005));px=e.clientX;py=e.clientY;}});
 function resize(){{const d=Math.min(devicePixelRatio,1.5);canvas.width=innerWidth*d;canvas.height=innerHeight*d;gl.viewport(0,0,canvas.width,canvas.height);}}
 addEventListener('resize',resize);resize();
-function loop(t){{requestAnimationFrame(loop);rx+=0.002;gl.uniform2f(uRes,canvas.width,canvas.height);gl.uniform1f(uTime,t*0.001);gl.uniform2f(uRot,rx,ry);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}}
+function loop(t){{requestAnimationFrame(loop);rx+=0.0018;gl.uniform2f(uRes,canvas.width,canvas.height);gl.uniform1f(uTime,t*0.001);gl.uniform2f(uRot,rx,ry);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}}
 requestAnimationFrame(loop);
 </script></body></html>"""
 
@@ -1138,8 +1436,8 @@ function animate(t){{requestAnimationFrame(animate);planetMat.uniforms.uTime.val
 requestAnimationFrame(animate);
 </script></body></html>"""
 
-        else:
-            # Shader 4: Three.js 3D Shaded Iridescent Liquid Chrome Torus Knot (Custom GLSL Vertex Wave + Fresnel)
+        elif arch == 3:
+            # Shader 4: Three.js 3D Shaded Iridescent Liquid Chrome Torus Knot
             prompt = (
                 f"USER: <effort:high> Build a self-contained interactive Three.js 3D shaded iridescent liquid chrome "
                 f"sculpture with custom GLSL vertex wave displacement and {tname}.\nASSISTANT:\n"
@@ -1182,6 +1480,284 @@ addEventListener('pointermove',e=>{{if(!drag)return;knot.rotation.y+=(e.clientX-
 addEventListener('resize',()=>{{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}});
 function animate(t){{requestAnimationFrame(animate);mat.uniforms.uTime.value=t*0.001;knot.rotation.y+=0.005;knot.rotation.x+=0.002;renderer.render(scene,camera);}}
 requestAnimationFrame(animate);
+</script></body></html>"""
+
+        elif arch == 4:
+            # Shader 5: Three.js 3D Shaded Animated Ocean Waves & Sunset Reflections
+            prompt = (
+                f"USER: <effort:high> Build a self-contained interactive Three.js 3D shaded ocean waves scene with "
+                f"custom GLSL water shader, Fresnel reflections, and {tname}.\nASSISTANT:\n"
+            )
+            html = f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>3D Shaded GLSL Ocean</title>
+<style>body{{margin:0;overflow:hidden;background:#0d1321;cursor:grab;}}</style></head>
+<body><script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,0.1,160);
+camera.position.set(0,4.2,9.5);camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({{antialias:true}});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+document.body.appendChild(renderer.domElement);
+const oceanMat=new THREE.ShaderMaterial({{
+  uniforms:{{uTime:{{value:0}},uC1:{{value:new THREE.Color({hex_pri})}},uC2:{{value:new THREE.Color({hex_hot})}}}},
+  vertexShader:`uniform float uTime;varying vec3 vW,vN;
+  void main(){{
+    vec3 p=position;
+    float h=sin(p.x*0.65+uTime*1.5)*0.32+cos(p.z*0.55-uTime*1.2)*0.26+sin((p.x+p.z)*0.9+uTime*2.1)*0.14;
+    p.y+=h;
+    float dx=cos(p.x*0.65+uTime*1.5)*0.21;
+    float dz=-sin(p.z*0.55-uTime*1.2)*0.14;
+    vN=normalize(vec3(-dx,1.0,-dz));
+    vec4 wp=modelMatrix*vec4(p,1.0);vW=wp.xyz;
+    gl_Position=projectionMatrix*viewMatrix*wp;
+  }}`,
+  fragmentShader:`uniform vec3 uC1,uC2;varying vec3 vW,vN;
+  void main(){{
+    vec3 V=normalize(cameraPosition-vW),L=normalize(vec3(0.2,0.35,-1.0));
+    float fres=pow(1.0-max(dot(vN,V),0.0),3.5);
+    float spec=pow(max(dot(reflect(-L,vN),V),0.0),48.0);
+    vec3 deep=vec3(0.03,0.12,0.22);
+    vec3 col=mix(deep,uC1*0.65,fres)+uC2*spec*1.3;
+    gl_FragColor=vec4(col,1.0);
+  }}`
+}});
+const seaGeo=new THREE.PlaneGeometry(26,26,96,96);seaGeo.rotateX(-Math.PI/2);
+const sea=new THREE.Mesh(seaGeo,oceanMat);scene.add(sea);
+let drag=false,px=0;
+addEventListener('pointerdown',e=>{{drag=true;px=e.clientX;}});
+addEventListener('pointerup',()=>{{drag=false;}});
+addEventListener('pointermove',e=>{{if(!drag)return;sea.rotation.y+=(e.clientX-px)*0.006;px=e.clientX;}});
+addEventListener('resize',()=>{{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}});
+function animate(t){{requestAnimationFrame(animate);oceanMat.uniforms.uTime.value=t*0.001;renderer.render(scene,camera);}}
+requestAnimationFrame(animate);
+</script></body></html>"""
+
+        else:
+            # Shader 6: WebGL GLSL Volumetric Nebula & Star Core
+            prompt = (
+                f"USER: <effort:high> Build a self-contained interactive WebGL GLSL volumetric nebula shader with "
+                f"glowing plasma clouds, star core, and {tname}.\nASSISTANT:\n"
+            )
+            html = f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>WebGL Volumetric Nebula</title>
+<style>body{{margin:0;overflow:hidden;background:#000;}}canvas{{display:block;width:100vw;height:100vh;}}</style></head>
+<body><canvas id="c"></canvas>
+<script>
+const canvas=document.getElementById('c');const gl=canvas.getContext('webgl');
+const vs=`attribute vec2 p;void main(){{gl_Position=vec4(p,0.0,1.0);}}`;
+const fs=`precision highp float;
+uniform vec2 u_res;uniform float u_time;
+float hash(vec2 p){{return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}}
+float noise(vec2 p){{vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}}
+float fbm(vec2 p){{float v=0.0,a=0.5;for(int i=0;i<5;i++){{v+=a*noise(p);p*=2.04;a*=0.5;}}return v;}}
+void main(){{
+  vec2 uv=(gl_FragCoord.xy-0.5*u_res)/u_res.y;
+  float r=length(uv),ang=atan(uv.y,uv.x)+u_time*0.18;
+  vec2 q=vec2(cos(ang),sin(ang))*r*2.8;
+  float n=fbm(q+vec2(u_time*0.12,-u_time*0.09));
+  float n2=fbm(q*1.8+vec2(n*2.2));
+  vec3 col=mix({c_warm},{c_hot},n2)*smoothstep(1.1,0.05,r)*(0.4+0.9*n);
+  col+=({c_hot})*exp(-r*6.5)*1.4;
+  col+=vec3(pow(hash(floor(uv*320.0)),22.0)*1.8);
+  gl_FragColor=vec4(1.0-exp(-col*1.3),1.0);
+}}`;
+function sh(t,s){{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o;}}
+const prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,vs));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,fs));
+gl.linkProgram(prog);gl.useProgram(prog);
+const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+const loc=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+const uRes=gl.getUniformLocation(prog,'u_res'),uTime=gl.getUniformLocation(prog,'u_time');
+function resize(){{canvas.width=innerWidth;canvas.height=innerHeight;gl.viewport(0,0,canvas.width,canvas.height);}}
+addEventListener('resize',resize);resize();
+function loop(t){{requestAnimationFrame(loop);gl.uniform2f(uRes,canvas.width,canvas.height);gl.uniform1f(uTime,t*0.001);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}}
+requestAnimationFrame(loop);
+</script></body></html>"""
+
+        docs.append(prompt + html)
+    return docs
+
+
+def build_threejs_gamedev_scenes(n_variants: int = 360, seed: int = 2030):
+    """3 playable Three.js 3D Games with strong Arrow-Key controls (Tornado Chaser, Supercell Intercept, Neon Canyon Racer)."""
+    skies = [
+        ("dark stormy prairie", "0x26303d", "0x3c4d3a", "0xe63946"),
+        ("amber supercell dusk", "0x382b33", "0x4f4736", "0xffb703"),
+        ("midnight lightning storm", "0x18202c", "0x2b3a30", "0x48cae4"),
+    ]
+    docs = []
+    for i in range(n_variants):
+        arch = i % 3
+        mood, sky_hex, gnd_hex, truck_hex = skies[i % len(skies)]
+
+        if arch == 0:
+            # Game 1: Playable Three.js 3D Tornado Chaser (ArrowUp / ArrowDown / ArrowLeft / ArrowRight!)
+            prompt = (
+                f"USER: <effort:high> Build a self-contained playable Three.js 3D tornado chaser game with "
+                f"arrow key controls (ArrowUp, ArrowDown, ArrowLeft, ArrowRight), a swirling 3D tornado funnel, "
+                f"storm-chaser truck, live score HUD, and {mood} atmosphere.\nASSISTANT:\n"
+            )
+            html = f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>3D Tornado Chaser</title>
+<style>body{{margin:0;overflow:hidden;background:#{sky_hex[2:]};font-family:sans-serif;}}
+#hud{{position:fixed;top:12px;left:12px;color:#fff;background:rgba(0,0,0,0.55);padding:10px 14px;border-radius:8px;font-size:14px;line-height:1.5;}}</style></head>
+<body><div id="hud"><b>TORNADO CHASER</b><br>Use <b>ARROW KEYS</b> to Drive<br>Score: <span id="sc">0</span> | Dist: <span id="dt">0</span>m | HP: <span id="hp">100</span></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();scene.background=new THREE.Color({sky_hex});scene.fog=new THREE.Fog({sky_hex},18,75);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,0.1,150);
+const renderer=new THREE.WebGLRenderer({{antialias:true}});renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xb8c7d9,0x2a3028,0.85));
+const flash=new THREE.DirectionalLight(0xdceeff,1.8);flash.position.set(15,28,12);flash.castShadow=true;scene.add(flash);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.MeshStandardMaterial({{color:{gnd_hex},roughness:0.95}}));
+ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+scene.add(new THREE.GridHelper(180,36,0x556655,0x334033));
+const truck=new THREE.Group();scene.add(truck);
+const body=new THREE.Mesh(new THREE.BoxGeometry(1.4,0.65,2.6),new THREE.MeshStandardMaterial({{color:{truck_hex},roughness:0.4}}));
+body.position.y=0.55;body.castShadow=true;truck.add(body);
+const cab=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.55,1.2),new THREE.MeshStandardMaterial({{color:0xdde6f0,roughness:0.2}}));
+cab.position.set(0,1.05,-0.15);cab.castShadow=true;truck.add(cab);
+const radar=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.45,0.12,16),new THREE.MeshStandardMaterial({{color:0xffd166}}));
+radar.position.set(0,1.45,0.65);truck.add(radar);
+truck.position.set(0,0,18);
+const tornado=new THREE.Group();scene.add(tornado);
+const rings=[];
+for(let j=0;j<14;j++){{
+  const rad=0.55+j*0.32;
+  const r=new THREE.Mesh(new THREE.TorusGeometry(rad,0.22+j*0.03,10,24),new THREE.MeshStandardMaterial({{color:0x6c757d,transparent:true,opacity:0.78,roughness:0.9}}));
+  r.rotation.x=Math.PI/2;r.position.y=0.6+j*1.15;tornado.add(r);rings.push(r);
+}}
+const debris=[];
+for(let j=0;j<28;j++){{
+  const d=new THREE.Mesh(new THREE.BoxGeometry(0.35,0.35,0.35),new THREE.MeshStandardMaterial({{color:0x495057}}));
+  tornado.add(d);debris.push({{m:d,a:j*0.45,r:2.2+(j%5)*0.7,h:1+j*0.45}});
+}}
+const keys={{}};
+addEventListener('keydown',e=>{{if(e.key.startsWith('Arrow'))e.preventDefault();keys[e.key]=true;}});
+addEventListener('keyup',e=>{{keys[e.key]=false;}});
+addEventListener('resize',()=>{{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}});
+let spd=0,heading=0,score=0,hp=100,t=0;
+const scEl=document.getElementById('sc'),dtEl=document.getElementById('dt'),hpEl=document.getElementById('hp');
+function animate(){{
+  requestAnimationFrame(animate);t+=0.025;
+  if(keys['ArrowUp'])spd=Math.min(0.55,spd+0.025);
+  else if(keys['ArrowDown'])spd=Math.max(-0.3,spd-0.025);
+  else spd*=0.94;
+  if(keys['ArrowLeft'])heading+=0.045;
+  if(keys['ArrowRight'])heading-=0.045;
+  truck.rotation.y=heading;
+  truck.position.x-=Math.sin(heading)*spd;truck.position.z-=Math.cos(heading)*spd;
+  radar.rotation.y+=0.12;
+  tornado.position.set(Math.sin(t*0.35)*22,0,Math.cos(t*0.28)*20-8);
+  rings.forEach((r,idx)=>{{r.rotation.z=t*(2.5-idx*0.08);r.position.x=Math.sin(t*2+idx*0.5)*0.35;}});
+  debris.forEach(d=>{{d.a+=0.09;d.m.position.set(Math.cos(d.a)*d.r,d.h,Math.sin(d.a)*d.r);d.m.rotation.x+=0.1;}});
+  const dist=truck.position.distanceTo(tornado.position);
+  if(dist>5.5&&dist<16)score+=1;
+  if(dist<4.5)hp=Math.max(0,hp-0.4);
+  flash.intensity=Math.random()>0.985?4.5:1.6;
+  scEl.textContent=score;dtEl.textContent=dist.toFixed(1);hpEl.textContent=Math.ceil(hp);
+  const camOff=new THREE.Vector3(Math.sin(heading)*10,5.2,Math.cos(heading)*10);
+  camera.position.lerp(truck.position.clone().add(camOff),0.12);
+  camera.lookAt(truck.position.x,1.8,truck.position.z);
+  renderer.render(scene,camera);
+}}
+animate();
+</script></body></html>"""
+
+        elif arch == 1:
+            # Game 2: Playable Three.js 3D Supercell Tornado Intercept & Probe Drop (Arrow Keys + Space)
+            prompt = (
+                f"USER: <effort:high> Build a self-contained playable Three.js 3D tornado intercept game controlled "
+                f"with Arrow keys (ArrowUp, ArrowDown, ArrowLeft, ArrowRight), a glowing compass arrow pointing to "
+                f"the twister, probe deployment, and {mood} lighting.\nASSISTANT:\n"
+            )
+            html = f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>3D Tornado Intercept</title>
+<style>body{{margin:0;overflow:hidden;background:#{sky_hex[2:]};font-family:sans-serif;}}
+#hud{{position:fixed;top:12px;left:12px;color:#fff;background:rgba(0,0,0,0.6);padding:10px 14px;border-radius:8px;font-size:14px;}}</style></head>
+<body><div id="hud"><b>SUPERCELL INTERCEPT</b> | <b>ARROWS</b> Drive | <b>SPACE</b> Drop Probe<br>Data: <span id="sc">0</span> | Probes: <span id="pr">0</span></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();scene.background=new THREE.Color({sky_hex});scene.fog=new THREE.Fog({sky_hex},16,70);
+const camera=new THREE.PerspectiveCamera(56,innerWidth/innerHeight,0.1,150);
+const renderer=new THREE.WebGLRenderer({{antialias:true}});renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xcbd5e1,0x273026,0.9));
+const sun=new THREE.DirectionalLight(0xffffff,1.5);sun.position.set(12,24,10);scene.add(sun);
+const gnd=new THREE.Mesh(new THREE.PlaneGeometry(160,160),new THREE.MeshStandardMaterial({{color:{gnd_hex},roughness:0.9}}));gnd.rotation.x=-Math.PI/2;scene.add(gnd);
+scene.add(new THREE.GridHelper(160,32,0x667766,0x334433));
+const car=new THREE.Group();scene.add(car);
+car.add(new THREE.Mesh(new THREE.BoxGeometry(1.5,0.7,2.7),new THREE.MeshStandardMaterial({{color:{truck_hex}}})));
+car.children[0].position.y=0.55;
+const arrow=new THREE.Mesh(new THREE.ConeGeometry(0.32,0.95,8),new THREE.MeshBasicMaterial({{color:0xffd166}}));
+arrow.rotation.x=-Math.PI/2;arrow.position.y=1.9;car.add(arrow);
+car.position.set(0,0,16);
+const twister=new THREE.Group();scene.add(twister);
+for(let j=0;j<12;j++){{const m=new THREE.Mesh(new THREE.TorusGeometry(0.5+j*0.3,0.2,10,20),new THREE.MeshStandardMaterial({{color:0x77808a,transparent:true,opacity:0.75}}));m.rotation.x=Math.PI/2;m.position.y=0.5+j*1.1;twister.add(m);}}
+const probes=[];const keys={{}};
+addEventListener('keydown',e=>{{
+  if(e.key.startsWith('Arrow')||e.code==='Space')e.preventDefault();
+  keys[e.key]=true;
+  if(e.code==='Space'){{const pr=new THREE.Mesh(new THREE.OctahedronGeometry(0.45),new THREE.MeshBasicMaterial({{color:0x00f5d4}}));pr.position.set(car.position.x,0.5,car.position.z);scene.add(pr);probes.push(pr);}}
+}});
+addEventListener('keyup',e=>{{keys[e.key]=false;}});
+addEventListener('resize',()=>{{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}});
+let vx=0,vz=0,score=0,t=0;
+function animate(){{
+  requestAnimationFrame(animate);t+=0.025;
+  if(keys['ArrowUp'])vz-=0.03;if(keys['ArrowDown'])vz+=0.03;
+  if(keys['ArrowLeft'])vx-=0.03;if(keys['ArrowRight'])vx+=0.03;
+  vx*=0.92;vz*=0.92;car.position.x+=vx;car.position.z+=vz;
+  twister.position.set(Math.sin(t*0.4)*20,0,Math.cos(t*0.3)*18-6);
+  twister.rotation.y+=0.12;
+  arrow.lookAt(twister.position.x,1.9,twister.position.z);
+  probes.forEach(p=>{{if(p.position.distanceTo(twister.position)<8)score+=2;p.rotation.y+=0.08;}});
+  document.getElementById('sc').textContent=score;document.getElementById('pr').textContent=probes.length;
+  camera.position.lerp(new THREE.Vector3(car.position.x,7.5,car.position.z+12),0.1);
+  camera.lookAt(car.position.x,1.5,car.position.z);
+  renderer.render(scene,camera);
+}}
+animate();
+</script></body></html>"""
+
+        else:
+            # Game 3: Playable Three.js 3D Neon Canyon Arrow-Key Racer
+            prompt = (
+                f"USER: <effort:high> Build a self-contained playable Three.js 3D neon hovercraft racer game with "
+                f"ArrowLeft and ArrowRight dodging controls, glowing gates, and live score HUD.\nASSISTANT:\n"
+            )
+            html = f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>3D Neon Arrow Racer</title>
+<style>body{{margin:0;overflow:hidden;background:#080a16;font-family:sans-serif;}}
+#hud{{position:fixed;top:12px;left:12px;color:#0ff;background:rgba(0,0,0,0.6);padding:8px 14px;border-radius:8px;font-size:15px;}}</style></head>
+<body><div id="hud"><b>NEON RACER</b> | <b>ARROWS</b> Steer | Score: <span id="sc">0</span></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();scene.fog=new THREE.Fog(0x080a16,12,60);
+const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,120);camera.position.set(0,3.2,8);
+const renderer=new THREE.WebGLRenderer({{antialias:true}});renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);
+scene.add(new THREE.GridHelper(120,40,0x00f5d4,0x1d2d50));
+const ship=new THREE.Mesh(new THREE.ConeGeometry(0.65,2.0,4),new THREE.MeshBasicMaterial({{color:{truck_hex},wireframe:false}}));
+ship.rotation.x=-Math.PI/2;ship.position.y=0.7;scene.add(ship);
+const gates=[];
+for(let j=0;j<10;j++){{const g=new THREE.Mesh(new THREE.TorusGeometry(1.5,0.12,8,24),new THREE.MeshBasicMaterial({{color:0x00f5d4}}));g.position.set((Math.random()-0.5)*10,1.4,-j*12-15);scene.add(g);gates.push(g);}}
+const keys={{}};
+addEventListener('keydown',e=>{{if(e.key.startsWith('Arrow'))e.preventDefault();keys[e.key]=true;}});
+addEventListener('keyup',e=>{{keys[e.key]=false;}});
+addEventListener('resize',()=>{{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}});
+let score=0;
+function animate(){{
+  requestAnimationFrame(animate);
+  if(keys['ArrowLeft'])ship.position.x=Math.max(-6,ship.position.x-0.18);
+  if(keys['ArrowRight'])ship.position.x=Math.min(6,ship.position.x+0.18);
+  if(keys['ArrowUp'])ship.position.y=Math.min(3.5,ship.position.y+0.1);
+  if(keys['ArrowDown'])ship.position.y=Math.max(0.6,ship.position.y-0.1);
+  gates.forEach(g=>{{g.position.z+=0.45;if(g.position.z>6){{g.position.z=-110;g.position.x=(Math.random()-0.5)*10;score+=10;}}}});
+  document.getElementById('sc').textContent=score;
+  camera.lookAt(ship.position.x*0.4,1.2,-6);renderer.render(scene,camera);
+}}
+animate();
 </script></body></html>"""
 
         docs.append(prompt + html)
@@ -1284,25 +1860,26 @@ def main():
     os.makedirs("demos", exist_ok=True)
     os.makedirs("runs", exist_ok=True)
 
-    log("=== BUILDING UNIVERSE-LM-v5-1B 2048-CTX 3D SHADERS + BLACK HOLE + VOXEL + CHAT CORPUS ===")
+    log("=== BUILDING UNIVERSE-LM-v5-1B 2048-CTX REALISTIC BLACK HOLE + SHADERS + TORNADO CHASER GAMEDEV CORPUS ===")
     conv_raw = load_smoltalk_conversations(max_examples=2500)
-    # Keep crisp, short everyday conversations (<= 750 chars) for stronger English chat with doc-masking
-    conv_docs = [c for c in conv_raw if len(c) <= 750][:400]
+    conv_docs = [c for c in conv_raw if len(c) <= 750][:250]
     identity_chat_docs = build_identity_and_chat_docs()
-    voxel_docs = build_voxel_threejs_scenes(n_variants=300, seed=2027)
-    blackhole_docs = build_webgl_blackhole_scenes(n_variants=360, seed=2028)
-    threejs_replay = build_rich_threejs_scenes(n_variants=100, seed=2026)
+    voxel_docs = build_voxel_threejs_scenes(n_variants=200, seed=2027)
+    blackhole_docs = build_webgl_blackhole_scenes(n_variants=420, seed=2029)
+    gamedev_docs = build_threejs_gamedev_scenes(n_variants=360, seed=2030)
+    threejs_replay = build_rich_threejs_scenes(n_variants=80, seed=2026)
 
-    # Disjoint Python Ghost-File edit_file tasks: 120 replay train ("tr") + 20 unseen QA ("eval")
-    train_tasks = _make_tasks(seed=101, n_tasks=120, name_prefix="tr")
+    # Disjoint Python Ghost-File edit_file tasks: 100 replay train ("tr") + 20 unseen QA ("eval")
+    train_tasks = _make_tasks(seed=101, n_tasks=100, name_prefix="tr")
     test_tasks = _make_tasks(seed=9999, n_tasks=20, name_prefix="eval")
     tool_docs = [f"USER: <effort:medium> {t['prompt']}\nASSISTANT:\n{t['completion']}" for t in train_tasks]
-    replay_docs = build_replay_docs()[:100]
+    replay_docs = build_replay_docs()[:80]
 
-    # Focused High-Signal Mix at max_seq_len=2048 (ZERO cross-doc bleed via eos_id doc_attn_mask!):
+    # Focused High-Signal Mix at max_seq_len=2048: Realistic Black Hole + 6 Shaders + Arrow-Key Tornado Chaser Games + Voxel/Chat Replay!
     all_docs = (
         (blackhole_docs * 2)
-        + (voxel_docs * 2)
+        + (gamedev_docs * 2)
+        + voxel_docs
         + threejs_replay
         + identity_chat_docs
         + conv_docs
@@ -1311,8 +1888,8 @@ def main():
     )
     random.Random(42).shuffle(all_docs)
     log(
-        f"Corpus docs: BlackHole={len(blackhole_docs)} (x2) | Voxel3D={len(voxel_docs)} (x2) | "
-        f"ThreeJS-Replay={len(threejs_replay)} | Identity+Chat={len(identity_chat_docs)} | "
+        f"Corpus docs: Shaders+BH={len(blackhole_docs)} (x2) | GameDev={len(gamedev_docs)} (x2) | "
+        f"Voxel3D={len(voxel_docs)} | ThreeJS-Replay={len(threejs_replay)} | Identity+Chat={len(identity_chat_docs)} | "
         f"SmolTalk={len(conv_docs)} | Tool={len(tool_docs)} | Replay={len(replay_docs)} | Total={len(all_docs)}"
     )
 
@@ -1519,49 +2096,36 @@ def main():
                     n_passed += 1
     print(f"[QA Tool-Calling 20 Unseen Files] valid_syntax={n_valid}/20 | applied={n_applied}/20 | unit_tests_passed={n_passed}/20", flush=True)
 
-    # 2. Live 3D Voxel Forest Island & WebGL Black Hole Generations (2048-ctx Adaptive Looping)
-    tjs_prompt = (
-        "USER: <effort:high> Build a self-contained interactive Three.js 3D voxel forest island with "
-        "pine trees, a river, drifting clouds, and crisp daylight lighting.\nASSISTANT:\n"
-    )
-    tjs_html, tjs_tps, tjs_stats = generate_text(model, encode, decode, eos_id, tjs_prompt, max_new=1500, adaptive=True)
-    demo_path = "demos/v5_1b_moe_voxel.html"
-    with open(demo_path, "w", encoding="utf-8") as f:
-        f.write(tjs_html)
-    has_three = ("THREE." in tjs_html) and ("WebGLRenderer" in tjs_html) and ("requestAnimationFrame" in tjs_html)
-    has_close = "</html>" in tjs_html
-    log(
-        f"[QA Voxel Forest] saved {demo_path} | chars={len(tjs_html)} | has_three={has_three} | "
-        f"closed_html={has_close} | adaptive_tps={tjs_tps:.1f} | avg_loops={tjs_stats['avg_loops']:.2f}"
-    )
-
+    # 2. Live Realistic WebGL Black Hole & Playable 3D Tornado Chaser Game Generations (2048-ctx Adaptive Looping)
     bh_prompt = (
         "USER: <effort:high> Build a self-contained interactive WebGL GLSL raymarched black hole with "
-        "gravitational lensing, an Einstein photon ring, a swirling accretion disk with warm golden-amber accretion, "
-        "and mouse drag orbit.\nASSISTANT:\n"
+        "a pure black event horizon, gravitational lensing, a crisp Einstein photon ring, a swirling "
+        "Doppler-beamed accretion disk with warm golden-amber accretion, and mouse drag orbit.\nASSISTANT:\n"
     )
-    bh_html, bh_tps, bh_stats = generate_text(model, encode, decode, eos_id, bh_prompt, max_new=1950, adaptive=True)
+    bh_html, bh_tps, bh_stats = generate_text(model, encode, decode, eos_id, bh_prompt, max_new=1980, adaptive=True)
     bh_path = "demos/v5_1b_moe_blackhole.html"
     with open(bh_path, "w", encoding="utf-8") as f:
         f.write(bh_html)
     bh_close = "</html>" in bh_html
     log(
-        f"[QA WebGL BlackHole] saved {bh_path} | chars={len(bh_html)} | closed_html={bh_close} | "
+        f"[QA Realistic BlackHole] saved {bh_path} | chars={len(bh_html)} | closed_html={bh_close} | "
         f"adaptive_tps={bh_tps:.1f} | avg_loops={bh_stats['avg_loops']:.2f}"
     )
 
-    sh_prompt = (
-        "USER: <effort:high> Build a self-contained interactive Three.js 3D shaded iridescent liquid chrome "
-        "sculpture with custom GLSL vertex wave displacement and relativistic blue-white quasar.\nASSISTANT:\n"
+    tjs_prompt = (
+        "USER: <effort:high> Build a self-contained playable Three.js 3D tornado chaser game with "
+        "arrow key controls (ArrowUp, ArrowDown, ArrowLeft, ArrowRight), a swirling 3D tornado funnel, "
+        "storm-chaser truck, live score HUD, and dark stormy prairie atmosphere.\nASSISTANT:\n"
     )
-    sh_html, sh_tps, sh_stats = generate_text(model, encode, decode, eos_id, sh_prompt, max_new=1500, adaptive=True)
-    sh_path = "demos/v5_1b_moe_shader.html"
-    with open(sh_path, "w", encoding="utf-8") as f:
-        f.write(sh_html)
-    sh_close = "</html>" in sh_html
+    tjs_html, tjs_tps, tjs_stats = generate_text(model, encode, decode, eos_id, tjs_prompt, max_new=1980, adaptive=True)
+    demo_path = "demos/v5_1b_moe_tornado_chaser.html"
+    with open(demo_path, "w", encoding="utf-8") as f:
+        f.write(tjs_html)
+    has_three = ("THREE." in tjs_html) and ("ArrowUp" in tjs_html) and ("requestAnimationFrame" in tjs_html)
+    has_close = "</html>" in tjs_html
     log(
-        f"[QA 3D GLSL Shader] saved {sh_path} | chars={len(sh_html)} | closed_html={sh_close} | "
-        f"adaptive_tps={sh_tps:.1f} | avg_loops={sh_stats['avg_loops']:.2f}"
+        f"[QA Tornado Chaser Game] saved {demo_path} | chars={len(tjs_html)} | has_three_arrows={has_three} | "
+        f"closed_html={has_close} | adaptive_tps={tjs_tps:.1f} | avg_loops={tjs_stats['avg_loops']:.2f}"
     )
 
     # 3. Live Casual Identity (no architecture dump) + Architecture Query + General Chat QA

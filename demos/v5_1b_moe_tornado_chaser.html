@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>3D Tornado Chaser</title>
+<style>body{margin:0;overflow:hidden;background:#26303d;font-family:sans-serif;}
+#hud{position:fixed;top:12px;left:12px;color:#fff;background:rgba(0,0,0,0.55);padding:10px 14px;border-radius:8px;font-size:14px;line-height:1.5;}</style></head>
+<body><div id="hud"><b>TORNADO CHASER</b><br>Use <b>ARROW KEYS</b> to Drive<br>Score: <span id="sc">0</span> | Dist: <span id="dt">0</span>m | HP: <span id="hp">100</span></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x26303d);scene.fog=new THREE.Fog(0x26303d,18,75);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,0.1,150);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xb8c7d9,0x2a3028,0.85));
+const flash=new THREE.DirectionalLight(0xdceeff,1.8);flash.position.set(15,28,12);flash.castShadow=true;scene.add(flash);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.MeshStandardMaterial({color:0x3c4d3a,roughness:0.95}));
+ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+scene.add(new THREE.GridHelper(180,36,0x556655,0x334033));
+const truck=new THREE.Group();scene.add(truck);
+const body=new THREE.Mesh(new THREE.BoxGeometry(1.4,0.65,2.6),new THREE.MeshStandardMaterial({color:0xe63946,roughness:0.4}));
+body.position.y=0.55;body.castShadow=true;truck.add(body);
+const cab=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.55,1.2),new THREE.MeshStandardMaterial({color:0xdde6f0,roughness:0.2}));
+cab.position.set(0,1.05,-0.15);cab.castShadow=true;truck.add(cab);
+const radar=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.45,0.12,16),new THREE.MeshStandardMaterial({color:0xffd166}));
+radar.position.set(0,1.45,0.65);truck.add(radar);
+truck.position.set(0,0,18);
+const tornado=new THREE.Group();scene.add(tornado);
+const rings=[];
+for(let j=0;j<14;j++){
+  const rad=0.55+j*0.32;
+  const r=new THREE.Mesh(new THREE.TorusGeometry(rad,0.22+j*0.03,10,24),new THREE.MeshStandardMaterial({color:0x6c757d,transparent:true,opacity:0.78,roughness:0.9}));
+  r.rotation.x=Math.PI/2;r.position.y=0.6+j*1.15;tornado.add(r);rings.push(r);
+}
+const debris=[];
+for(let j=0;j<28;j++){
+  const d=new THREE.Mesh(new THREE.BoxGeometry(0.35,0.35,0.35),new THREE.MeshStandardMaterial({color:0x495057}));
+  tornado.add(d);debris.push({m:d,a:j*0.45,r:2.2+(j%5)*0.7,h:1+j*0.45});
+}
+const keys={};
+addEventListener('keydown',e=>{if(e.key.startsWith('Arrow'))e.preventDefault();keys[e.key]=true;});
+addEventListener('keyup',e=>{keys[e.key]=false;});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+let spd=0,heading=0,score=0,hp=100,t=0;
+const scEl=document.getElementById('sc'),dtEl=document.getElementById('dt'),hpEl=document.getElementById('hp');
+function animate(){
+  requestAnimationFrame(animate);t+=0.025;
+  if(keys['ArrowUp'])spd=Math.min(0.55,spd+0.025);
+  else if(keys['ArrowDown'])spd=Math.max(-0.3,spd-0.025);
+  else spd*=0.94;
+  if(keys['ArrowLeft'])heading+=0.045;
+  if(keys['ArrowRight'])heading-=0.045;
+  truck.rotation.y=heading;
+  truck.position.x-=Math.sin(heading)*spd;truck.position.z-=Math.cos(heading)*spd;
+ unkad(u u;
+  renderer.rotation.l+=0.0,Math.sin(t*0.2)*0.35,0.2);
+  }
+ (animate=1.0+i*0.5;
+  renderer.render(scene,camera);
+}
+animate();
+</script></body></html>

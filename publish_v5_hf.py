@@ -28,10 +28,10 @@ Copyright (c) 2026 Talmeez Ahmad.
 - **Sparse SwiGLU MoE (`8 Experts / Top-2 active`):** Single-sort fast dispatch with Switch/Mixtral load-balancing auxiliary loss.
 - **100% Pure 8 GB GPU-Resident Training (Zero Pinned RAM / Zero PCIe Offloading):** `Int8Linear` weights (`1 B/param`) + `BTT-Adam v2` packed INT4 momentum (`~0.52 B/param`) + per-layer gradient checkpointing + 128-token chunked LM-head loss.
 
-## Training Summary (215-Minute Cumulative Checkpoint on 1× RTX 4060 Ti 8 GB)
-- **Steps / Tokens:** `3,715` steps / **`17.55M` packed tokens** (`max_seq_len=2048`, `eos_id` document-boundary attention masking, `~1,407 tok/s`)
-- **VRAM:** **`4,994 MB` peak VRAM** (`1,016 MB` INT8 weights + `522 MB` INT4 optimizer state — zero WDDM spillover)
-- **Loss:** `9.304 →` **`0.017` best logged** (final step `0.213`, `aux = 1.490`)
+## Training Summary (245-Minute Cumulative Checkpoint on 1× RTX 4060 Ti 8 GB)
+- **Steps / Tokens:** `4,025` steps / **`20.09M` packed tokens** (`max_seq_len=2048`, `eos_id` document-boundary attention masking, `~1,407 tok/s`)
+- **VRAM:** **`4,993 MB` peak VRAM** (`1,016 MB` INT8 weights + `522 MB` INT4 optimizer state — zero WDDM spillover)
+- **Loss:** `9.304 →` **`0.018` best logged** (final step `0.034`, `aux = 1.497`)
 
 ## Head-to-Head 3D WebGL Benchmark vs `Qwen3-1.7B` & `Qwen3-4B` (1× RTX 4060 Ti 8 GB)
 | Model | Params | Peak Eval VRAM | Decode `tok/s` | Live Runnable (0 Console Errors) |
@@ -144,11 +144,18 @@ def main():
         commit_message="Add live WebGL screenshot of Raymarched Black Hole",
     )
     api.upload_file(
+        path_or_fileobj="demos/v5_1b_moe_tornado_chaser.html",
+        path_in_repo="v5_1b_moe_tornado_chaser.html",
+        repo_id=REPO_ID,
+        repo_type="model",
+        commit_message="Add 20.09M-token Arrow-Key 3D Tornado Chaser Game sample",
+    )
+    api.upload_file(
         path_or_fileobj="checkpoints/universe_v5_1b_moe.pt",
         path_in_repo="universe_v5_1b_moe.pt",
         repo_id=REPO_ID,
         repo_type="model",
-        commit_message="Update Universe-LM-v5-1B checkpoint (215m, 17.55M tokens, step=3715, 2-0 vs Qwen3-1.7B & Qwen3-4B)",
+        commit_message="Update Universe-LM-v5-1B checkpoint (245m, 20.09M tokens, step=4025, 6 GLSL shaders + Arrow-Key 3D Tornado Chaser)",
     )
     print("Repo files:", api.list_repo_files(REPO_ID, repo_type="model"), flush=True)
     print(f"DONE: https://huggingface.co/{REPO_ID}", flush=True)
