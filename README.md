@@ -5,16 +5,37 @@ A from-scratch Transformer architecture engineered to scale intelligence **witho
 Copyright (c) 2026 Talmeez Ahmad. Apache-2.0 licensed. See [LICENSE](LICENSE) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 > [!CAUTION]
-> **PROJECT SHUT DOWN — Effective immediately as of 12:11 p.m. (December 20, 2026)**
+> **ARCHIVED & SHUT DOWN — Effective immediately as of 12:11 p.m. (December 20, 2026)**
 >
-> Both **Universe-LM** and **Cosmic** are shutting down effective immediately (**BTT** was already long dead) for the following reasons:
->
-> 1. I don't feel like working on it anymore.
-> 2. I'm burnt out.
-> 3. I don't think these projects are accomplishing enough for what I want to do in AI research.
-> 4. I've ditched Claude, so Gemini Helium will help me going forward—hopefully this will be a better fit.
->
-> *Everything below is kept as an archive of past experiments and benchmarks. Prior checkpoints remain preserved on Hugging Face.*
+> **Both `Universe-LM` and `Cosmic` are permanently shut down and archived as of December 20, 2026 at 12:11 p.m.** (`BTT` was already long dead.) No further commits, training runs, bug fixes, or feature work are planned. This repository is read-only.
+
+## Why This Project Is Shutting Down
+
+| # | Reason | Details |
+| :---: | :--- | :--- |
+| **1** | **Done Working on It** | I simply don't feel like working on Universe-LM or Cosmic anymore. |
+| **2** | **Burnout** | I'm burnt out from grinding away on these experiments and it's time to step back and reset. |
+| **3** | **Not Accomplishing Enough** | Neither Universe-LM nor Cosmic is accomplishing enough for what I actually want to do in AI research. By late 2026, major open-weight releases and papers have already pushed far past what these solo 8 GB GPU runs were targeting—including looped + latent-attention models (**MoLT**, **HLA**), ultra-sparse hybrid MoEs (**Qwen4-35B-A3B**, **DeepSeek-V4.1-Flash-1214**), **Quantized Muon / NorMuon** optimizers, and full-stack **FP4/FP8** training parity. |
+| **4** | **Ditched Claude → Moving to Gemini Helium** | I've ditched **Claude** completely and am moving forward with **Gemini Helium** instead—hopefully this will be a much better fit. |
+
+### Why I Ditched Claude
+On **December 18, 2026**, Anthropic published *"Expanding our safeguards on AI research,"* announcing that starting with its next-generation Opus model, Claude will **automatically refuse LLM pretraining requests by default** across all five core areas of independent AI research—regardless of model size:
+- **Pretraining data**
+- **Tokenizers**
+- **Model architectures**
+- **Optimizers**
+- **Scaling**
+
+General coding, non-LLM ML, most RL, and **Anthropic's own internal research models** are exempt. On top of that came the **November 12, 2026** usage-policy overhaul and sudden account bans/wrapper throttling, recurring outages and model error spikes through Nov–Dec 2026, and growing platform friction—making Claude unusable for serious independent architecture and pretraining work.
+
+### Archive Notice
+- **Status:** Shut down & archived (`TerminalDev-1/universe-LM` and `TerminalDev-1/Cosmic`; `BTT` was already long dead).
+- **What stays:** Everything below is preserved **strictly as a historical archive** of past experiments, architecture notes, and benchmarks. Prior checkpoints remain hosted on Hugging Face under [`VoidOSS`](https://huggingface.co/VoidOSS).
+- **What's next:** Moving on to something new with **Gemini Helium**.
+
+---
+
+## Historical Archive Below (Read-Only)
 
 ---
 
