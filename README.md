@@ -4,7 +4,17 @@ A from-scratch Transformer architecture engineered to scale intelligence **witho
 
 Copyright (c) 2026 Talmeez Ahmad. Apache-2.0 licensed. See [LICENSE](LICENSE) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
-> **Status:** Active research prototype. Everything below was measured on a single **8 GB RTX 4060 Ti**. Checkpoints are early from-scratch runs (`3.71M` tokens for the 1B MoE) — treat them as verified architectural & systems proof points, not finished assistants.
+> [!CAUTION]
+> **PROJECT SHUT DOWN — Effective immediately as of 12:11 p.m. (December 20, 2026)**
+>
+> Both **Universe-LM** and **Cosmic** are shutting down effective immediately (**BTT** was already long dead) for the following reasons:
+>
+> 1. I don't feel like working on it anymore.
+> 2. I'm burnt out.
+> 3. I don't think these projects are accomplishing enough for what I want to do in AI research.
+> 4. I've ditched Claude, so Gemini Helium will help me going forward—hopefully this will be a better fit.
+>
+> *Everything below is kept as an archive of past experiments and benchmarks. Prior checkpoints remain preserved on Hugging Face.*
 
 ---
 
